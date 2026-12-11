@@ -549,8 +549,8 @@ function spButtons(){
   const puede=(_ip||ES_IOS)&&!yaInst();
   b.innerHTML=(puede?'<button class="sp-b main" onclick="instalar(true)">Instalar app</button>':'')+'<button class="sp-b" onclick="spClose()">Continuar sin instalar</button>';
 }
-if(SP){if(ES_APP()){const b=document.getElementById('spb');if(b)b.remove();setTimeout(spClose,1300)}else spButtons()}
-if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+if(SP){if(ES_APP()||window.DEMO){const b=document.getElementById('spb');if(b)b.remove();setTimeout(spClose,window.DEMO?1500:1300)}else spButtons()}
+if(!window.DEMO&&'serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 function vPerfil(){
   const u=U(S.me),an=FB.user()&&FB.user().isAnonymous;
   const tg=(k,t)=>`<label class="tg"><div class="grow"><b class="sm">${t}</b></div><span class="sw"><input type="checkbox" ${(u.ci||{})[k]!==false?'checked':''} onchange="setCi('${k}',this.checked)"><span></span></span></label>`;
@@ -639,7 +639,8 @@ function vAgendaDia(){
   bl.forEach(([a,b],bi)=>{
     const rows=(b-a)/UN,y=m=>(m-a)/UN*RH;let x=`<div class="tl" style="height:${rows*RH}px">`;
     for(let m=a;m<b;m+=UN){x+=`<div class="gl" style="top:${y(m)}px;${m%60?'border-top-style:dotted;opacity:.6':''}"></div>${m%30===0?`<div class="lb" style="top:${y(m)}px">${toH(m)}</div>`:''}`}
-    for(let m=a;m<b;m+=P){const e=Math.min(m+P,b);let k=m;while(k<e){if(bs.has(k)){k+=UN;continue}let j=k;while(j<e&&!bs.has(j))j+=UN;x+=`<button class="fs" style="top:${y(k)}px;height:${y(j)-y(k)}px" onclick="freeSheet('${f}',${k},${j})">${j-k>=P?'+ Libre':'+'}</button>`;k=j}}
+    const past=m=>f<TODAY||(f===TODAY&&m<nowMin());
+    for(let m=a;m<b;m+=P){const e=Math.min(m+P,b);let k=m;while(k<e){if(bs.has(k)||past(k)){k+=UN;continue}let j=k;while(j<e&&!bs.has(j)&&!past(j))j+=UN;x+=`<button class="fs" style="top:${y(k)}px;height:${y(j)-y(k)}px" onclick="freeSheet('${f}',${k},${j})">${j-k>=P?'+ Libre':'+'}</button>`;k=j}}
     blocks(f).filter(k=>k.m>=a&&k.m<b).forEach(k=>x+=`<button class="bk" style="top:${y(k.m)+1}px;height:${RH-2}px" onclick="unblock('${f}',${k.m})">🚫 Bloqueado</button>`);
     day.filter(c=>c.m>=a&&c.m<b).forEach(c=>{const s=svc(c.sv),i=S.sv.indexOf(s);x+=`<button class="ap c${(i<0?0:i)%5} ${c.e==='completada'?'done':''} ${c.e==='noshow'?'ns':''}" style="top:${y(c.m)+2}px;height:${Math.max(RH-4,steps(dur(c))*RH-4)}px" onclick="apSheet('${c.id}')"><b>${toH(c.m)} · ${esc(U(c.u).n)} ${c.conf?'✓':''}</b><span>${s.e} ${esc(s.n)}${c.nota?' · 📝':''}</span></button>`});
     h+=x+`</div>`+(bi<bl.length-1?`<div class="brk">descanso ${toH(b)} – ${toH(bl[bi+1][0])}</div>`:'');
