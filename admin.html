@@ -202,11 +202,25 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:5px;backgroun
   .days{margin:0}
   #toasts{top:24px}
 }
+
+/* ===== splash de entrada ===== */
+#splash{position:fixed;inset:0;z-index:100;background:#01255e;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px;padding:24px;transition:opacity .4s ease}
+#splash.out{opacity:0;pointer-events:none}
+#splash:after{content:"";position:absolute;left:0;right:0;bottom:0;height:10px;background:var(--pole)}
+#splash img{width:min(80vw,440px);height:auto;display:block}
+#splash .sp-sub{margin:-18px 0 0;color:#c5d1e8;font-size:15px;letter-spacing:.02em}
+#spb{display:flex;flex-direction:column;align-items:center;gap:12px;min-height:110px;width:min(80vw,320px);animation:spin .5s ease both}
+@keyframes spin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.sp-b{border:0;border-radius:16px;padding:15px 20px;width:100%;font-weight:700;font-size:16px;background:none;color:#c5d1e8}
+.sp-b.main{background:#fff;color:#01255e;box-shadow:0 10px 24px rgba(0,0,0,.25)}
+#splash~#ov{z-index:120}#splash~#toasts{z-index:121}
+@media(prefers-reduced-motion:reduce){#splash,#spb{transition:none;animation:none}}
 </style>
 </head>
 <body>
 <div class="wrap" id="wrap"></div>
 <nav class="nav" id="nav"></nav>
+<div id="splash"><img src="img/logo.png" alt="Berna Díaz Peluquería"><p class="sp-sub">Panel del peluquero</p><div id="spb"></div></div>
 <div id="ov" onclick="if(event.target===this)closeSheet()"></div>
 <div id="toasts"></div>
 
@@ -491,18 +505,29 @@ function adelantar(hid,cid){const hu=S.huecos.find(x=>x.id===hid),c=cita(cid);
 const ES_IOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 const ES_APP=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 let _ip=null;
-addEventListener('beforeinstallprompt',e=>{e.preventDefault();_ip=e;try{if(S.ready&&/^(perfil|ajustes)$/.test((S.st[S.st.length-1]||{}).v))render()}catch(_){}});
-addEventListener('appinstalled',()=>{_ip=null;try{render();toast('✓ App instalada')}catch(_){}});
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();_ip=e;try{spButtons()}catch(_){}try{if(S.ready&&/^(perfil|ajustes)$/.test((S.st[S.st.length-1]||{}).v))render()}catch(_){}});
+addEventListener('appinstalled',()=>{_ip=null;try{localStorage.setItem('berna_inst','1')}catch(_){}try{render();toast('✓ App instalada')}catch(_){}});
 function instalarCard(){
   if(ES_APP()||!(_ip||ES_IOS))return '';
   return `<div class="card info row"><div class="grow"><b class="sm">Instala la app</b><div class="xs mut">Ábrela desde tu pantalla de inicio, sin buscar el enlace.</div></div><button class="btn acc s" onclick="instalar()">Instalar</button></div>`;
 }
-async function instalar(){
-  if(_ip){const p=_ip;_ip=null;p.prompt();try{await p.userChoice}catch(_){}render();return}
+async function instalar(desdeSplash){
+  if(_ip){const p=_ip;_ip=null;p.prompt();try{const r=await p.userChoice;if(r&&r.outcome==='accepted'){try{localStorage.setItem('berna_inst','1')}catch(_){}spClose()}else if(desdeSplash)spButtons()}catch(_){}try{render()}catch(_){}return}
   sheet(`<h3>Añadir a la pantalla de inicio</h3><p class="sm">En el iPhone se hace desde Safari:</p>
   <div class="card sm">1. Toca el botón <b>Compartir</b> (el cuadrado con la flecha hacia arriba).<br>2. Elige <b>Añadir a pantalla de inicio</b>.<br>3. Pulsa <b>Añadir</b>.</div>
   <button class="btn full" onclick="closeSheet()">Entendido</button>`);
 }
+
+const SP=document.getElementById('splash');
+function spClose(){if(!SP||SP.classList.contains('out'))return;SP.classList.add('out');setTimeout(()=>SP.remove(),450)}
+function yaInst(){try{return localStorage.getItem('berna_inst')==='1'}catch(_){return false}}
+function spButtons(){
+  if(!SP||ES_APP())return;
+  const b=document.getElementById('spb');
+  const puede=(_ip||ES_IOS)&&!yaInst();
+  b.innerHTML=(puede?'<button class="sp-b main" onclick="instalar(true)">Instalar app</button>':'')+'<button class="sp-b" onclick="spClose()">Continuar en el navegador</button>';
+}
+if(SP){if(ES_APP()){const b=document.getElementById('spb');if(b)b.remove();setTimeout(spClose,1300)}else spButtons()}
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 function vPerfil(){
   const u=U(S.me);
