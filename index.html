@@ -529,7 +529,7 @@ function spButtons(){
   if(!SP||ES_APP())return;
   const b=document.getElementById('spb');
   const puede=(_ip||ES_IOS)&&!yaInst();
-  b.innerHTML=(puede?'<button class="sp-b main" onclick="instalar(true)">Instalar app</button>':'')+'<button class="sp-b" onclick="spClose()">Continuar en el navegador</button>';
+  b.innerHTML=(puede?'<button class="sp-b main" onclick="instalar(true)">Instalar app</button>':'')+'<button class="sp-b" onclick="spClose()">Continuar sin instalar</button>';
 }
 if(SP){if(ES_APP()){const b=document.getElementById('spb');if(b)b.remove();setTimeout(spClose,1300)}else spButtons()}
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));

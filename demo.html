@@ -195,6 +195,15 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:5px;backgroun
   .days{margin:0}
   #toasts{top:24px}
 }
+
+/* ===== splash de entrada ===== */
+#splash{position:fixed;inset:0;z-index:100;background:#01255e;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px;padding:24px;transition:opacity .45s ease;cursor:pointer}
+#splash.out{opacity:0;pointer-events:none}
+#splash:after{content:"";position:absolute;left:0;right:0;bottom:0;height:10px;background:var(--pole)}
+#splash img{width:min(80vw,440px);height:auto;display:block}
+#splash .sp-sub{margin:-18px 0 0;color:#c5d1e8;font-size:15px;letter-spacing:.02em}
+#splash~#ov{z-index:120}#splash~#toasts{z-index:121}
+@media(prefers-reduced-motion:reduce){#splash{transition:none}}
 </style>
 </head>
 <body>
@@ -204,6 +213,7 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:5px;backgroun
 </div>
 <div class="wrap" id="wrap"></div>
 <nav class="nav" id="nav"></nav>
+<div id="splash" onclick="spClose()"><img src="img/logo.png" alt="Berna Díaz Peluquería"><p class="sp-sub">Demo con datos de ejemplo</p></div>
 <div id="ov" onclick="if(event.target===this)closeSheet()"></div>
 <div id="toasts"></div>
 
@@ -230,6 +240,9 @@ const SLOTS=BL.flatMap(([a,b],i)=>{const r=[];for(let m=a;m<b;m+=30)r.push({m,b:
 const steps=min=>Math.ceil(min/30);
 const nowMin=()=>{const d=new Date();return d.getHours()*60+d.getMinutes()};
 const ACT=['activa','ofrecida'];
+const SP=document.getElementById('splash');
+function spClose(){if(!SP||SP.classList.contains('out'))return;SP.classList.add('out');setTimeout(()=>SP.remove(),500)}
+setTimeout(spClose,2000);
 const COL=['#01255e','#ff6b4a','#2b8be6','#d98200','#e0479e','#16a34a','#0891b2'];
 
 const I={add:'<path d="M12 5v14M5 12h14"/>',bolt:'<path d="M13 3 4 14h7l-1 7 9-11h-7z"/>',home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',plus:'<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',swap:'<path d="M4 8h14l-4-4M20 16H6l4 4"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',bell:'<path d="M6 16v-5a6 6 0 1 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>',chart:'<path d="M5 20V11M11 20V5M17 20v-6M3 20h18"/>',users:'<circle cx="9" cy="8" r="3.5"/><path d="M2 20c.8-3.5 3.5-5 7-5s6.2 1.5 7 5M16 4.5a3.5 3.5 0 0 1 0 7M18 15c2 .6 3.4 2.2 4 5"/>',msg:'<path d="M4 5h16v11H8l-4 4z"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',back:'<path d="M15 5l-7 7 7 7"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',pin:'<path d="M12 21s7-6 7-12a7 7 0 0 0-14 0c0 6 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/>',check:'<path d="M5 12l5 5 9-10"/>',send:'<path d="M4 12l16-8-6 16-2-7z"/>',scis:'<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.5 8.5 20 20M8.5 15.5 20 4"/>',wa:'<path d="M4 20l1.4-4A8 8 0 1 1 8 18.6z"/><path d="M9 9c0 3 3 6 6 6l1.2-1.6-2-1-1 .8c-1-.4-2-1.4-2.4-2.4l.8-1-1-2z"/>',phone:'<path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 5a2 2 0 0 1 2-2z"/>',x:'<path d="M6 6l12 12M18 6 6 18"/>'};
