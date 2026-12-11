@@ -1060,9 +1060,10 @@ function vAjNeg(){const c=S.cfg;
 }
 function vAjHor(){
   const h=S.hor||(S.hor=JSON.parse(JSON.stringify(S.cfg.hor||DEF.hor))),P=paso();
-  const tm=(d,i,k,v)=>`<input class="in" type="time" step="900" value="${toH(v)}" style="padding:8px;width:auto;flex:1" onchange="setT(${d},${i},'${k}',this.value)">`;
+  const tm=(d,i,k,v)=>`<input class="in" type="time" step="900" value="${toH(v)}" style="padding:8px;min-width:0;flex:1" onchange="setT(${d},${i},'${k}',this.value)">`;
   const day=d=>{const t=h[d]||[],on=t.length>0;
-    return `<div class="lr" style="flex-wrap:wrap"><b class="sm" style="width:92px">${DSEM[d]}</b><div class="grow">${on?t.map((x,i)=>`<div class="row" style="gap:6px;margin:3px 0">${tm(d,i,'a',x.a)}<span class="mut">–</span>${tm(d,i,'b',x.b)}<button class="ib" style="box-shadow:none;width:34px;height:34px" aria-label="Quitar tramo" onclick="delT(${d},${i})">${ic('x',16)}</button></div>`).join('')+(t.length<3?`<button class="btn gh s" style="margin-top:4px" onclick="addT(${d})">+ Tramo</button>`:''):'<span class="sm mut">Cerrado</span>'}</div><span class="sw" style="margin-left:8px"><input type="checkbox" ${on?'checked':''} onchange="togD(${d},this.checked)" aria-label="Abre el ${DSEM[d]}"><span></span></span></div>`};
+    return `<div style="padding:12px 0;border-bottom:1px solid var(--line)"><div class="row"><b class="grow">${DSEM[d]}</b>${on?'':'<span class="sm mut" style="margin-right:10px">Cerrado</span>'}<span class="sw"><input type="checkbox" ${on?'checked':''} onchange="togD(${d},this.checked)" aria-label="Abre el ${DSEM[d]}"><span></span></span></div>
+    ${on?t.map((x,i)=>`<div class="row" style="gap:6px;margin-top:8px">${tm(d,i,'a',x.a)}<span class="mut">a</span>${tm(d,i,'b',x.b)}<button class="ib" style="box-shadow:none;width:36px;height:36px;flex:none" aria-label="Quitar tramo" onclick="delT(${d},${i})">${ic('x',16)}</button></div>`).join('')+(t.length<3?`<button class="btn gh s" style="margin-top:8px" onclick="addT(${d})">+ Tramo</button>`:''):''}</div>`};
   const cz=(S.cfg.cerr||[]).filter(c=>c.b>=TODAY).sort((a,b)=>a.a.localeCompare(b.a));
   return `<div class="card" style="padding:4px 16px">${[1,2,3,4,5,6,0].map(day).join('')}</div>
   <div class="row" style="margin-top:4px"><span class="sm grow">Horas cada</span><select class="in" style="width:auto" onchange="saveCfgK({paso:+this.value},'Guardado')">${[15,20,30,45,60].map(v=>`<option value="${v}" ${v===P?'selected':''}>${v} min</option>`).join('')}</select></div>
