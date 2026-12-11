@@ -2,11 +2,13 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // ====== CAMBIA ESTE EMAIL por el Gmail del peluquero (el mismo que pones en admin.html) ======
+    // ====== ADMINISTRADOR ======
+    // FASE DE PRUEBAS: solo la cuenta de prueba (usuario "berna") creada en Firebase Authentication, identificada por su UID.
+    // CUANDO BERNA USE LA APP DE VERDAD: sustituir por su Gmail:
+    //   return request.auth != null && request.auth.token.email == 'GMAIL_DE_BERNA@gmail.com' && request.auth.token.email_verified == true;
     function isAdmin() {
       return request.auth != null
-        && request.auth.token.email == 'PEGAR_EMAIL_DEL_PELUQUERO@gmail.com'
-        && request.auth.token.email_verified == true;
+        && request.auth.uid == 'TFmw6r2fXrRLXbKQN0rHhmDIpel1';
     }
     function signedIn() { return request.auth != null; }
     function me() { return request.auth.uid; }

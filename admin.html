@@ -163,14 +163,16 @@ textarea:focus,.in:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 4
 <script>
 /* ====== CONFIGURACIÓN: pega aquí los datos de tu proyecto de Firebase (ver guía) ====== */
 window.FIREBASE_CONFIG={
-  apiKey:"PEGAR_AQUI",
-  authDomain:"PEGAR_AQUI",
-  projectId:"PEGAR_AQUI",
-  storageBucket:"PEGAR_AQUI",
-  messagingSenderId:"PEGAR_AQUI",
-  appId:"PEGAR_AQUI"
+  apiKey:"AIzaSyA6mJqnWkFBdyzFcPBW_IOWBKrSezHmybU",
+  authDomain:"berna-peluqueria.firebaseapp.com",
+  projectId:"berna-peluqueria",
+  storageBucket:"berna-peluqueria.firebasestorage.app",
+  messagingSenderId:"447358716171",
+  appId:"1:447358716171:web:0922d020fc4fcc4a7d3a0e"
 };
-window.ADMIN_EMAIL='PEGAR_EMAIL_DEL_PELUQUERO@gmail.com'; // solo esta cuenta de Google entra en el panel
+window.ADMIN_UID='TFmw6r2fXrRLXbKQN0rHhmDIpel1'; // cuenta de prueba (usuario berna). Debe coincidir con firestore.rules
+window.ADMIN_EMAIL=''; // cuando Berna use su Gmail: ponerlo aquí (y en firestore.rules)
+window.ADMIN_DOMAIN='@berna-peluqueria.web.app';
 window.APP_NAME='admin';
 </script>
 <script>
@@ -707,8 +709,12 @@ function liveRender(){
 /* ================= cliente: entrar / salir ================= */
 function vLogin(){
   if(isA())return `<div class="login">${fsBtn('position:absolute;top:16px;right:16px')}<div class="logo">${ic('scis',34)}</div>
-  <h1>Panel del peluquero</h1><p>${esc(S.cfg.name)}<br>Solo puede entrar la cuenta de Google autorizada.</p>
-  <button class="gbtn" style="background:#fff;color:#222;box-shadow:var(--sh)" onclick="adminLogin()">${G} Entrar con Google</button>
+  <h1>Panel del peluquero</h1><p>${esc(S.cfg.name)}<br>Acceso solo para el peluquero.</p>
+  <input id="au" class="in" autocomplete="username" autocapitalize="none" placeholder="Usuario" style="margin:0 0 10px;font-size:calc(17px*var(--fs));padding:15px" onkeydown="if(event.key==='Enter')$('#ap').focus()">
+  <div style="position:relative;margin-bottom:12px"><input id="ap" class="in" type="password" autocomplete="current-password" placeholder="Contraseña" style="font-size:calc(17px*var(--fs));padding:15px 52px 15px 15px" onkeydown="if(event.key==='Enter')adminPass()">
+  <button type="button" aria-label="Mostrar contraseña" onclick="const i=$('#ap');i.type=i.type==='password'?'text':'password';this.textContent=i.type==='password'?'👁':'🙈'" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:none;font-size:22px;padding:8px">👁</button></div>
+  <button class="gbtn" id="abtn" onclick="adminPass()">Entrar</button>
+  <button class="btn gh full" style="margin-top:10px" onclick="adminLogin()">${G} Entrar con Google</button>
   <p class="xs" style="margin:16px 0 0;text-align:center;color:var(--mut)">La sesión queda guardada en este móvil.</p></div>`;
   return `<div class="login">${fsBtn('position:absolute;top:16px;right:16px')}<div class="logo">${ic('scis',34)}</div>
   <h1>${esc(S.cfg.name)}</h1>
@@ -748,6 +754,13 @@ async function linkGoogle(){
 function salir(){const an=FB.user()&&FB.user().isAnonymous;
   sheet(`<h3>¿Salir?</h3><p class="sm">${an?'Esta cuenta solo existe en este móvil. Si sales sin guardarla con Google, <b>no podrás recuperar tus citas ni tu historial</b>.':'Podrás volver a entrar con tu cuenta de Google.'}</p><div class="gap"><button class="btn gh grow" onclick="closeSheet()">Volver</button><button class="btn bad grow" onclick="doSalir()">Salir</button></div>`)}
 async function doSalir(){closeSheet();try{localStorage.removeItem('berna_nombre')}catch(e){}stopAll();await FB.out()}
+async function adminPass(){
+  let u=($('#au').value||'').trim().toLowerCase(),p=$('#ap').value||'';
+  if(!u||!p){toast('Escribe usuario y contraseña');return}
+  if(!u.includes('@'))u+=window.ADMIN_DOMAIN;
+  const b=$('#abtn');b.disabled=true;
+  try{await FB.emailLogin(u,p)}catch(e){b.disabled=false;toast(/network/.test(e&&e.code||'')?'Sin conexión':'Usuario o contraseña incorrectos')}
+}
 async function adminLogin(){try{await FB.google()}catch(e){if(!/popup-closed|cancelled/.test(e&&e.code||''))toast('No se pudo iniciar sesión con Google')}}
 async function adminSalir(){stopAll();await FB.out()}
 
@@ -790,7 +803,7 @@ function start(){
     if(S.entering)return;
     if(!u){stopAll();toLogin();return}
     if(isA()){
-      if((u.email||'').toLowerCase()!==String(window.ADMIN_EMAIL).toLowerCase()){await FB.out();toLogin();toast('🚫 Acceso denegado: esa cuenta no es la del peluquero');return}
+      if(!(u.uid===window.ADMIN_UID||(window.ADMIN_EMAIL&&(u.email||'').toLowerCase()===window.ADMIN_EMAIL.toLowerCase()))){await FB.out();toLogin();toast('🚫 Acceso denegado: esa cuenta no es la del peluquero');return}
       bootAdmin();return}
     try{const d=await FB.get('clientes',u.uid);if(d)bootClient(u.uid);else toLogin()}catch(e){lerr(e)}
   });
@@ -906,7 +919,7 @@ setTimeout(()=>{if(!window.FB&&!S.ready){S.st=[{v:'err',p:{m:'red'}}];render()}}
 </script>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import {getAuth,onAuthStateChanged,signInAnonymously,signInWithPopup,GoogleAuthProvider,linkWithPopup,signInWithCredential,signOut} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {getAuth,onAuthStateChanged,signInAnonymously,signInWithPopup,signInWithEmailAndPassword,GoogleAuthProvider,linkWithPopup,signInWithCredential,signOut} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {initializeFirestore,getFirestore,persistentLocalCache,persistentMultipleTabManager,doc,collection,query,where,orderBy,limit,onSnapshot,getDoc,getDocs,setDoc,updateDoc,deleteDoc,writeBatch} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 const cfg=window.FIREBASE_CONFIG;
 if(!cfg||!cfg.apiKey||/PEGAR/.test(cfg.apiKey)){window.FB={ok:false}}
@@ -921,6 +934,7 @@ else{
     user:()=>auth.currentUser,
     onAuth:cb=>onAuthStateChanged(auth,cb),
     anon:async()=>(await signInAnonymously(auth)).user,
+    emailLogin:async(e,p)=>(await signInWithEmailAndPassword(auth,e,p)).user,
     google:async()=>(await signInWithPopup(auth,new GoogleAuthProvider())).user,
     link:async()=>{try{return (await linkWithPopup(auth.currentUser,new GoogleAuthProvider())).user}
       catch(e){if(e.code==='auth/credential-already-in-use'){const cr=GoogleAuthProvider.credentialFromError(e);return (await signInWithCredential(auth,cr)).user}throw e}},
