@@ -1,0 +1,101 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ====== CAMBIA ESTE EMAIL por el Gmail del peluquero (el mismo que pones en admin.html) ======
+    function isAdmin() {
+      return request.auth != null
+        && request.auth.token.email == 'PEGAR_EMAIL_DEL_PELUQUERO@gmail.com'
+        && request.auth.token.email_verified == true;
+    }
+    function signedIn() { return request.auth != null; }
+    function me() { return request.auth.uid; }
+    function citaPath(id) { return /databases/$(database)/documents/citas/$(id); }
+
+    // Datos de la peluquería (nombre, precios, horario...). Todos leen, solo el peluquero escribe.
+    match /config/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+
+    // Ficha de cada cliente. El cliente solo toca su propia ficha y no puede tocar ausencias ni bloqueo.
+    match /clientes/{uid} {
+      allow read: if isAdmin() || (signedIn() && me() == uid);
+      allow create: if isAdmin() || (signedIn() && me() == uid
+        && request.resource.data.ns == 0 && request.resource.data.bloq == false
+        && request.resource.data.n is string && request.resource.data.n.size() >= 2 && request.resource.data.n.size() <= 40);
+      allow update: if isAdmin() || (signedIn() && me() == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['n', 'tel', 'ci']));
+      allow delete: if isAdmin();
+    }
+
+    // Notas privadas: solo el peluquero.
+    match /notas/{uid} {
+      allow read, write: if isAdmin();
+    }
+
+    // Citas. Cada cliente solo ve y toca las suyas.
+    match /citas/{id} {
+      allow read: if isAdmin() || (signedIn() && resource.data.u == me());
+      allow create: if isAdmin() || (signedIn()
+        && request.resource.data.u == me()
+        && request.resource.data.e == 'activa'
+        && request.resource.data.conf == false
+        && request.resource.data.f.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && request.resource.data.m is int && request.resource.data.m % 30 == 0
+        && request.resource.data.d is int && request.resource.data.d >= 15 && request.resource.data.d <= 240
+        && get(/databases/$(database)/documents/clientes/$(me())).data.bloq == false
+        && existsAfter(/databases/$(database)/documents/ocupadas/$(request.resource.data.f + '_' + string(request.resource.data.m))));
+      allow update: if isAdmin() || (signedIn() && resource.data.u == me()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['e', 'conf', 'rated', 'f', 'm', 'ev'])
+        && (request.resource.data.e == resource.data.e
+            || (resource.data.e == 'activa' && request.resource.data.e == 'cancelada'))
+        && ((request.resource.data.f == resource.data.f && request.resource.data.m == resource.data.m)
+            || (resource.data.e == 'activa' && request.resource.data.e == 'activa'
+                && getAfter(/databases/$(database)/documents/ocupadas/$(request.resource.data.f + '_' + string(request.resource.data.m))).data.cid == id)));
+      allow delete: if isAdmin();
+    }
+
+    // Horas ocupadas (una por cada 30 min). Sin datos personales: todos pueden leerlas.
+    // Solo se pueden CREAR (nunca modificar): por eso dos personas no pueden coger la misma hora.
+    match /ocupadas/{slot} {
+      allow read: if signedIn();
+      allow create: if isAdmin() || (signedIn()
+        && slot == request.resource.data.f + '_' + string(request.resource.data.m)
+        && request.resource.data.t == 'cita'
+        && getAfter(citaPath(request.resource.data.cid)).data.u == me()
+        && getAfter(citaPath(request.resource.data.cid)).data.f == request.resource.data.f
+        && request.resource.data.m >= getAfter(citaPath(request.resource.data.cid)).data.m
+        && request.resource.data.m < getAfter(citaPath(request.resource.data.cid)).data.m + getAfter(citaPath(request.resource.data.cid)).data.d);
+      allow update: if isAdmin();
+      allow delete: if isAdmin() || (signedIn() && resource.data.t == 'cita'
+        && get(citaPath(resource.data.cid)).data.u == me());
+    }
+
+    // Horas que se han quedado libres (para avisar a quien quiera adelantar).
+    match /huecos/{id} {
+      allow read: if signedIn();
+      allow create, update: if isAdmin() || (signedIn()
+        && request.resource.data.keys().hasOnly(['f', 'm', 'by', 'ts'])
+        && request.resource.data.by == me());
+      allow delete: if isAdmin();
+    }
+
+    // Lista de espera de días completos.
+    match /espera/{id} {
+      allow read: if isAdmin() || (signedIn() && resource.data.u == me());
+      allow create: if isAdmin() || (signedIn() && request.resource.data.u == me());
+      allow delete: if isAdmin() || (signedIn() && resource.data.u == me());
+      allow update: if isAdmin();
+    }
+
+    // Opiniones: todos leen; cada cliente crea las suyas.
+    match /resenas/{id} {
+      allow read: if signedIn();
+      allow create: if isAdmin() || (signedIn() && request.resource.data.u == me()
+        && request.resource.data.s is int && request.resource.data.s >= 1 && request.resource.data.s <= 5
+        && request.resource.data.t.size() <= 200);
+      allow delete: if isAdmin();
+    }
+  }
+}
