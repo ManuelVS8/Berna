@@ -4,7 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#01255e">
-<link rel="icon" href="img/logo.png">
+<link rel="manifest" href="manifest-admin.json">
+<link rel="apple-touch-icon" href="img/admin-apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Panel Berna">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="img/admin-192.png">
 <title>Berna Díaz · Panel</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jost:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -480,6 +486,24 @@ function vHueco(p){
 function adelantar(hid,cid){const hu=S.huecos.find(x=>x.id===hid),c=cita(cid);
   sheet(`<h3>¿Adelantar tu cita?</h3><div class="card sum" style="margin-top:10px"><div class="r"><span class="mut">Antes</span><b>${lbl(c)}</b></div><div class="r"><span class="mut">Ahora</span><b style="color:var(--ok)">${lbl(hu)}</b></div></div><p class="xs mut">${esc(svc(c.sv).n)} · tu hora antigua quedará libre para otros.</p><div class="gap"><button class="btn gh grow" onclick="closeSheet()">Volver</button><button class="btn ok grow" onclick="doAdelantar('${hid}','${cid}')">Sí, adelantar</button></div>`)}
 /* ----- perfil ----- */
+
+/* ===== instalar como app (PWA) ===== */
+const ES_IOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const ES_APP=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+let _ip=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();_ip=e;try{if(S.ready&&/^(perfil|ajustes)$/.test((S.st[S.st.length-1]||{}).v))render()}catch(_){}});
+addEventListener('appinstalled',()=>{_ip=null;try{render();toast('✓ App instalada')}catch(_){}});
+function instalarCard(){
+  if(ES_APP()||!(_ip||ES_IOS))return '';
+  return `<div class="card info row"><div class="grow"><b class="sm">Instala la app</b><div class="xs mut">Ábrela desde tu pantalla de inicio, sin buscar el enlace.</div></div><button class="btn acc s" onclick="instalar()">Instalar</button></div>`;
+}
+async function instalar(){
+  if(_ip){const p=_ip;_ip=null;p.prompt();try{await p.userChoice}catch(_){}render();return}
+  sheet(`<h3>Añadir a la pantalla de inicio</h3><p class="sm">En el iPhone se hace desde Safari:</p>
+  <div class="card sm">1. Toca el botón <b>Compartir</b> (el cuadrado con la flecha hacia arriba).<br>2. Elige <b>Añadir a pantalla de inicio</b>.<br>3. Pulsa <b>Añadir</b>.</div>
+  <button class="btn full" onclick="closeSheet()">Entendido</button>`);
+}
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 function vPerfil(){
   const u=U(S.me);
   const tg=(k,t,d)=>`<label class="tg"><div class="grow"><b class="sm">${t}</b><div class="xs mut">${d}</div></div><span class="sw"><input type="checkbox" ${u.ci[k]?'checked':''} onchange="setCi('${k}',this.checked)"><span></span></span></label>`;
@@ -640,7 +664,7 @@ function vResumen(){
   <div class="sec-t">Últimas opiniones</div>${S.resenas.slice(0,3).map(r=>`<div class="card sm"><span class="stars">${'★'.repeat(r.s)}</span> <b>${esc(r.n)}</b><div>${esc(r.t)}</div></div>`).join('')}`;
 }
 function vAjustes(){
-  return `<div class="sec-t" style="margin-top:6px">Peluquería</div><div class="card">
+  return instalarCard()+`<div class="sec-t" style="margin-top:6px">Peluquería</div><div class="card">
   <div class="part" style="margin-top:0">NOMBRE</div><input class="in" id="cn" value="${esc(S.cfg.name)}">
   <div class="part">DIRECCIÓN</div><input class="in" id="cd" value="${esc(S.cfg.dir)}">
   <div class="part">TELÉFONO</div><input class="in" id="ct" inputmode="tel" value="${esc(S.cfg.tel)}">

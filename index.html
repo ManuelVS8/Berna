@@ -4,7 +4,20 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#01255e">
-<link rel="icon" href="img/logo.png">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="img/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Berna">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Berna Díaz Peluquería">
+<meta property="og:description" content="Reserva tu cita en segundos, sin llamadas.">
+<meta property="og:image" content="https://manuelvs8.github.io/Berna/img/og.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:url" content="https://manuelvs8.github.io/Berna/index.html">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="img/icon-192.png">
 <title>Berna Díaz Peluquero</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jost:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -477,10 +490,28 @@ function vHueco(p){
 function adelantar(hid,cid){const hu=S.huecos.find(x=>x.id===hid),c=cita(cid);
   sheet(`<h3>¿Adelantar tu cita?</h3><div class="card sum" style="margin-top:10px"><div class="r"><span class="mut">Antes</span><b>${lbl(c)}</b></div><div class="r"><span class="mut">Ahora</span><b style="color:var(--ok)">${lbl(hu)}</b></div></div><p class="xs mut">${esc(svc(c.sv).n)} · tu hora antigua quedará libre para otros.</p><div class="gap"><button class="btn gh grow" onclick="closeSheet()">Volver</button><button class="btn ok grow" onclick="doAdelantar('${hid}','${cid}')">Sí, adelantar</button></div>`)}
 /* ----- perfil ----- */
+
+/* ===== instalar como app (PWA) ===== */
+const ES_IOS=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const ES_APP=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+let _ip=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();_ip=e;try{if(S.ready&&/^(perfil|ajustes)$/.test((S.st[S.st.length-1]||{}).v))render()}catch(_){}});
+addEventListener('appinstalled',()=>{_ip=null;try{render();toast('✓ App instalada')}catch(_){}});
+function instalarCard(){
+  if(ES_APP()||!(_ip||ES_IOS))return '';
+  return `<div class="card info row"><div class="grow"><b class="sm">Instala la app</b><div class="xs mut">Ábrela desde tu pantalla de inicio, sin buscar el enlace.</div></div><button class="btn acc s" onclick="instalar()">Instalar</button></div>`;
+}
+async function instalar(){
+  if(_ip){const p=_ip;_ip=null;p.prompt();try{await p.userChoice}catch(_){}render();return}
+  sheet(`<h3>Añadir a la pantalla de inicio</h3><p class="sm">En el iPhone se hace desde Safari:</p>
+  <div class="card sm">1. Toca el botón <b>Compartir</b> (el cuadrado con la flecha hacia arriba).<br>2. Elige <b>Añadir a pantalla de inicio</b>.<br>3. Pulsa <b>Añadir</b>.</div>
+  <button class="btn full" onclick="closeSheet()">Entendido</button>`);
+}
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 function vPerfil(){
   const u=U(S.me);
   const tg=(k,t,d)=>`<label class="tg"><div class="grow"><b class="sm">${t}</b><div class="xs mut">${d}</div></div><span class="sw"><input type="checkbox" ${u.ci[k]?'checked':''} onchange="setCi('${k}',this.checked)"><span></span></span></label>`;
-  return `<div class="card row">${av(S.me,56)}<div class="grow"><b style="font-size:calc(17px*var(--fs))">${esc(u.n)}</b><div class="xs mut">${FB.user()&&FB.user().isAnonymous?'Entras con tu nombre desde este móvil':'✓ Cuenta guardada con Google'}</div></div></div>
+  return instalarCard()+`<div class="card row">${av(S.me,56)}<div class="grow"><b style="font-size:calc(17px*var(--fs))">${esc(u.n)}</b><div class="xs mut">${FB.user()&&FB.user().isAnonymous?'Entras con tu nombre desde este móvil':'✓ Cuenta guardada con Google'}</div></div></div>
   ${FB.user()&&FB.user().isAnonymous?`<div class="card info"><b class="sm">Guarda tu cuenta con Google</b><div class="xs mut" style="margin:4px 0 10px">Así no pierdes tus citas ni tu historial si cambias de móvil. Es opcional.</div><button class="btn full" onclick="linkGoogle()">${G} Guardar con Google</button></div>`:''}
   <div class="card"><div class="part" style="margin-top:0">TU TELÉFONO (opcional)</div><div class="xs mut" style="margin-bottom:8px">Para que el peluquero pueda avisarte por WhatsApp si hay algún cambio.</div><div class="row"><input class="in grow" id="tl" inputmode="tel" maxlength="15" placeholder="600 000 000" value="${esc(u.tel)}"><button class="btn s" onclick="savePhone()">Guardar</button></div></div>
   <div class="sec-t">Notificaciones</div><div class="card" style="padding:4px 16px">
