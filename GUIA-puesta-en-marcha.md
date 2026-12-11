@@ -3,7 +3,7 @@
 ## Direcciones
 - Clientes: https://manuelvs8.github.io/Berna/index.html
 - Panel del peluquero: https://manuelvs8.github.io/Berna/admin.html
-- Demo (datos de ejemplo, sin Firebase): https://manuelvs8.github.io/Berna/demo.html
+- Demo (datos de ejemplo guardados solo en el navegador, sin Firebase): https://manuelvs8.github.io/Berna/demo.html (cliente) y demo-admin.html (peluquero)
 - Dirección corta (pendiente de publicar): https://bernadiaz.web.app → ver `DESPLEGAR-bernadiaz.web.app.md`
 
 ## Firebase (proyecto `berna-peluqueria`, plan gratuito Spark)
@@ -23,3 +23,9 @@ Firestore Spark: 50.000 lecturas y 20.000 escrituras al día (se reinician a med
 
 ## Instalar como app
 Cliente y panel son PWA: al entrar sale una pantalla con el logo y el botón "Instalar app" (o "Continuar sin instalar"). En iPhone se instala desde Safari (Compartir → Añadir a pantalla de inicio).
+
+## Cómo está hecho el código
+- `src/app.html` es la única fuente. `python3 build.py` genera `index.html`, `admin.html`, `demo.html` y `demo-admin.html`.
+- Todo lo del negocio (horario, cierres, servicios, normas, datos de contacto) se edita desde el panel → Ajustes y se guarda en `config/main`.
+- La agenda trabaja en tramos de 15 minutos (un documento en `ocupadas` por tramo), lo que impide dobles reservas.
+- Galería: miniaturas en `galeria` y fotos grandes en `galfull` (máximo 30 fotos, comprimidas en el móvil).
