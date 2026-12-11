@@ -12,13 +12,12 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta property="og:type" content="website">
 <meta property="og:title" content="Berna Díaz Peluquería">
-<meta property="og:description" content="Reserva tu cita en segundos, sin llamadas.">
+<meta property="og:description" content="Reserva tu cita en segundos.">
 <meta property="og:image" content="https://manuelvs8.github.io/Berna/img/og.png">
 <meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
-<meta property="og:url" content="https://manuelvs8.github.io/Berna/index.html">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="img/icon-192.png">
-<title>Berna Díaz Peluquero</title>
+<title>Berna Díaz Peluquería</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jost:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -166,6 +165,13 @@ textarea:focus,.in:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 4
 .pick button{display:flex;align-items:center;gap:12px;text-align:left;border:2px solid var(--line);background:var(--sf);border-radius:16px;padding:12px 14px}
 .pick button.on{border-color:var(--acc);background:var(--acc2)}
 .pick button .e{font-size:calc(22px*var(--fs));width:28px;text-align:center}
+.gstrip{display:flex;gap:8px;overflow-x:auto;margin:0 -16px;padding:0 16px 4px;scrollbar-width:none}.gstrip::-webkit-scrollbar{display:none}
+.gth{flex:none;width:112px;height:112px;border:0;padding:0;border-radius:14px;overflow:hidden;background:var(--line);cursor:pointer}
+.gth img{width:100%;height:100%;object-fit:cover;display:block}
+.ggrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}.ggrid .gth{width:auto;height:auto;aspect-ratio:1}
+@media(min-width:900px){.ggrid{grid-template-columns:repeat(5,1fr)}.gstrip{margin:0;padding:0 0 4px}}
+.ib:disabled{opacity:.3}
+input[type=time].in,input[type=date].in{min-height:42px}
 
 /* ===== identidad Berna Díaz: azul marino del cartel + poste de barbero ===== */
 :root{--pole:repeating-linear-gradient(-45deg,#01255e 0 9px,#fff 9px 18px,#c8202f 18px 27px,#fff 27px 36px)}
@@ -241,6 +247,9 @@ window.FIREBASE_CONFIG={
   messagingSenderId:"447358716171",
   appId:"1:447358716171:web:0922d020fc4fcc4a7d3a0e"
 };
+window.ADMIN_UID='TFmw6r2fXrRLXbKQN0rHhmDIpel1'; // cuenta de prueba (usuario berna). Debe coincidir con firestore.rules
+window.ADMIN_EMAIL=''; // cuando Berna use su Gmail: ponerlo aquí (y en firestore.rules)
+window.ADMIN_DOMAIN='@berna-peluqueria.web.app';
 
 </script>
 <script>
@@ -259,46 +268,67 @@ const TODAY=ymd(new Date());
 const dd=f=>Math.round((dObj(f)-dObj(TODAY))/864e5);
 const rel=f=>{const n=dd(f);return n===0?'hoy':n===1?'mañana':n===-1?'ayer':n>0?`en ${n} días`:`hace ${-n} días`};
 const ago=n=>{const d=new Date();d.setDate(d.getDate()-n);return ymd(d)};
-const OPEN=d=>d.getDay()>1; // martes a sábado
-function openDays(n,dir){const a=[],d=new Date();if(dir<0)d.setDate(d.getDate()-1);while(a.length<n){if(OPEN(d))a.push(ymd(d));d.setDate(d.getDate()+dir)}return a}
-const D=openDays(24,1);
-const BL=[[600,840],[990,1200]]; // 10:00-14:00 · 16:30-20:00
-const SLOTS=BL.flatMap(([a,b],i)=>{const r=[];for(let m=a;m<b;m+=30)r.push({m,b:i});return r});
-const steps=min=>Math.ceil(min/30);
+/* ===== horario (editable por el peluquero en Ajustes) =====
+   Unidad interna: 15 min. Cada 15 min ocupados = un documento en "ocupadas" (así nadie puede reservar la misma hora). */
+const UN=15;
+const DSEM=['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+const DSEC=['Dom','Lun','Mar','Mié','Jue','Vie','Sáb'];
+const BL=f=>{const x=(S.cfg.hor||DEF.hor)[dObj(f).getDay()]||[];return x.map(t=>[t.a,t.b]).filter(([a,b])=>b>a).sort((p,q)=>p[0]-q[0])};
+const cerrado=f=>(S.cfg.cerr||[]).find(c=>f>=c.a&&f<=c.b);
+const OPEN=f=>!cerrado(f)&&BL(f).length>0;
+let D=[];
+function calcD(){const n=isA()?70:(+S.cfg.dias||30),a=[],d=new Date();for(let i=0;i<=n;i++){const f=ymd(d);if(OPEN(f))a.push(f);d.setDate(d.getDate()+1)}D=a;if(!D.includes(S.day))S.day=D[0]||TODAY}
+const UNITS=f=>BL(f).flatMap(([a,b])=>{const r=[];for(let m=a;m<b;m+=UN)r.push(m);return r});
+const paso=()=>+S.cfg.paso||30;
+/* horas que se ofrecen: inicio de cada tramo + múltiplos del intervalo */
+const SLOTS=f=>BL(f).flatMap(([a,b],i)=>{const r=[];for(let m=a;m<b;m+=paso())r.push({m,b:i});return r});
+const steps=min=>Math.ceil(min/UN);
+const hm=t=>{const[h,m]=String(t).split(':').map(Number);return (h||0)*60+(m||0)};
+function horTxt(){
+  const h=S.cfg.hor||DEF.hor,k=d=>JSON.stringify(h[d]||[]),order=[1,2,3,4,5,6,0],g=[];
+  order.forEach(d=>{if(!(h[d]||[]).length)return;const l=g[g.length-1];if(l&&l.k===k(d)&&order.indexOf(l.to)===order.indexOf(d)-1)l.to=d;else g.push({k:k(d),from:d,to:d,t:h[d]})});
+  return g.map(x=>`${DSEC[x.from]}${x.to!==x.from?'–'+DSEC[x.to]:''} ${x.t.map(t=>toH(t.a)+'–'+toH(t.b)).join(', ')}`).join(' · ')||'Cerrado';
+}
 const nowMin=()=>{const d=new Date();return d.getHours()*60+d.getMinutes()};
 const ACT=['activa','ofrecida'];
 const FSZ=[['normal','Normal',1],['grande','Grande',1.2],['enorme','Muy grande',1.4]];
 function fsKey(){try{return localStorage.getItem('berna_fs')||'normal'}catch(e){return 'normal'}}
 function applyFs(){const z=(FSZ.find(x=>x[0]===fsKey())||FSZ[0])[2];document.documentElement.style.setProperty('--fs',z)}
 function setFs(k){try{localStorage.setItem('berna_fs',k)}catch(e){}applyFs();fsSheet()}
-function fsSheet(){const k=fsKey();sheet(`<h3>Tamaño de letra</h3><p class="mut">Elige el que te resulte más cómodo para leer.</p><div class="pick">${FSZ.map(([id,t,z])=>`<button class="${k===id?'on':''}" onclick="setFs('${id}')"><div class="grow"><b style="font-size:${z*17}px">${t}</b></div>${k===id?ic('check',22):''}</button>`).join('')}</div><button class="btn acc full" style="margin-top:14px" onclick="closeSheet()">Listo</button>`)}
-const fsBtn=(s='')=>`<button class="btn gh s" style="${s}" onclick="fsSheet()" aria-label="Tamaño de letra"><b>Aa</b> Tamaño de letra</button>`;
+function fsSheet(){const k=fsKey();sheet(`<h3>Tamaño de letra</h3><div class="pick">${FSZ.map(([id,t,z])=>`<button class="${k===id?'on':''}" onclick="setFs('${id}')"><div class="grow"><b style="font-size:${z*17}px">${t}</b></div>${k===id?ic('check',22):''}</button>`).join('')}</div><button class="btn acc full" style="margin-top:14px" onclick="closeSheet()">Listo</button>`)}
+const fsBtn=(s='')=>`<button class="btn gh s" style="${s}" onclick="fsSheet()" aria-label="Tamaño de letra"><b>Aa</b></button>`;
 const COL=['#01255e','#ff6b4a','#2b8be6','#d98200','#e0479e','#16a34a','#0891b2'];
 
-const I={add:'<path d="M12 5v14M5 12h14"/>',bolt:'<path d="M13 3 4 14h7l-1 7 9-11h-7z"/>',home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',plus:'<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',swap:'<path d="M4 8h14l-4-4M20 16H6l4 4"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',bell:'<path d="M6 16v-5a6 6 0 1 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>',chart:'<path d="M5 20V11M11 20V5M17 20v-6M3 20h18"/>',users:'<circle cx="9" cy="8" r="3.5"/><path d="M2 20c.8-3.5 3.5-5 7-5s6.2 1.5 7 5M16 4.5a3.5 3.5 0 0 1 0 7M18 15c2 .6 3.4 2.2 4 5"/>',msg:'<path d="M4 5h16v11H8l-4 4z"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',back:'<path d="M15 5l-7 7 7 7"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',pin:'<path d="M12 21s7-6 7-12a7 7 0 0 0-14 0c0 6 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/>',check:'<path d="M5 12l5 5 9-10"/>',send:'<path d="M4 12l16-8-6 16-2-7z"/>',scis:'<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.5 8.5 20 20M8.5 15.5 20 4"/>',wa:'<path d="M4 20l1.4-4A8 8 0 1 1 8 18.6z"/><path d="M9 9c0 3 3 6 6 6l1.2-1.6-2-1-1 .8c-1-.4-2-1.4-2.4-2.4l.8-1-1-2z"/>',phone:'<path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 5a2 2 0 0 1 2-2z"/>',x:'<path d="M6 6l12 12M18 6 6 18"/>'};
+const I={add:'<path d="M12 5v14M5 12h14"/>',bolt:'<path d="M13 3 4 14h7l-1 7 9-11h-7z"/>',home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',plus:'<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',swap:'<path d="M4 8h14l-4-4M20 16H6l4 4"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',bell:'<path d="M6 16v-5a6 6 0 1 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>',chart:'<path d="M5 20V11M11 20V5M17 20v-6M3 20h18"/>',users:'<circle cx="9" cy="8" r="3.5"/><path d="M2 20c.8-3.5 3.5-5 7-5s6.2 1.5 7 5M16 4.5a3.5 3.5 0 0 1 0 7M18 15c2 .6 3.4 2.2 4 5"/>',msg:'<path d="M4 5h16v11H8l-4 4z"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',back:'<path d="M15 5l-7 7 7 7"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',pin:'<path d="M12 21s7-6 7-12a7 7 0 0 0-14 0c0 6 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/>',check:'<path d="M5 12l5 5 9-10"/>',send:'<path d="M4 12l16-8-6 16-2-7z"/>',scis:'<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.5 8.5 20 20M8.5 15.5 20 4"/>',wa:'<path d="M4 20l1.4-4A8 8 0 1 1 8 18.6z"/><path d="M9 9c0 3 3 6 6 6l1.2-1.6-2-1-1 .8c-1-.4-2-1.4-2.4-2.4l.8-1-1-2z"/>',phone:'<path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 5a2 2 0 0 1 2-2z"/>',x:'<path d="M6 6l12 12M18 6 6 18"/>',ig:'<rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".8" fill="currentColor"/>',img:'<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/>',qr:'<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 14h2v2h-2zM14 18h2v2h-2zM18 18h2v2h-2z"/>',share:'<circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/>',edit:'<path d="M4 20h4L19 9l-4-4L4 16z"/>',trash:'<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',up:'<path d="M6 15l6-6 6 6"/>',down:'<path d="M6 9l6 6 6-6"/>',eye:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',store:'<path d="M4 9l1-5h14l1 5M4 9v11h16V9M4 9h16M9 20v-6h6v6"/>',rules:'<path d="M6 3h12v18H6zM9 8h6M9 12h6M9 16h4"/>',sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"/>'};
 const ic=(n,s=22)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${I[n]}</svg>`;
 const G='<svg width="20" height="20" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
 
 /* ================= estado ================= */
 /* ================= estado ================= */
-const DEF={name:'Berna Díaz Peluquero',dir:'C. Mantua, 1, 21700 La Palma del Condado, Huelva',tel:'662928335',max:2,
-  pol:'Puedes anular o cambiar tu cita gratis hasta 2 horas antes. Si faltas 2 veces sin avisar, no podrás reservar online.',
-  sv:[{id:'corte',n:'Corte de pelo',m:30,p:14,e:'✂️',d:'Lavado y corte a tijera o máquina'},
-      {id:'barba',n:'Corte + barba',m:45,p:20,e:'🧔',d:'Corte completo y arreglo de barba'},
-      {id:'tinte',n:'Tinte',m:90,p:38,e:'🎨',d:'Color completo con lavado y secado'},
-      {id:'peinado',n:'Lavar y peinar',m:30,p:16,e:'💇',d:'Lavado, secado y peinado'},
+const T2=(a,b)=>({a:hm(a),b:hm(b)});
+const DEF={name:'Berna Díaz Peluquero',dir:'C. Mantua, 1, 21700 La Palma del Condado, Huelva',tel:'662928335',wa:'',ig:'',max:2,
+  pol:'',dias:30,ant:60,anul:2,paso:30,cerr:[],
+  hor:{0:[],1:[],2:[T2('10:00','14:00'),T2('16:30','20:00')],3:[T2('10:00','14:00'),T2('16:30','20:00')],4:[T2('10:00','14:00'),T2('16:30','20:00')],5:[T2('10:00','14:00'),T2('16:30','20:00')],6:[T2('10:00','14:00')]},
+  sv:[{id:'corte',n:'Corte',m:30,p:12,e:'✂️',d:''},
+      {id:'barba',n:'Corte + barba',m:45,p:17,e:'🧔',d:''},
+      {id:'arreglo',n:'Arreglo de barba',m:15,p:7,e:'🪒',d:''},
+      {id:'maquina',n:'Rapado a máquina',m:15,p:8,e:'💈',d:''},
       {id:'nino',n:'Corte infantil',m:30,p:10,e:'🧒',d:'Hasta 12 años'}],anuncio:null};
 const REM_H=18; // el recordatorio sale a las 18:00 del día anterior
-let S={me:null,st:[{v:'load',p:{}}],bk:{},ct:'prox',q:'',day:D[0],cfg:{...DEF},sv:DEF.sv.map(x=>({...x})),users:{},citas:[],occ:{},huecos:[],espera:[],resenas:[],notas:{},anuncio:null,ready:false};
+let S={me:null,st:[{v:'load',p:{}}],bk:{},ct:'prox',q:'',day:TODAY,cfg:{...DEF},sv:DEF.sv.map(x=>({...x})),users:{},citas:[],occ:{},huecos:[],espera:[],resenas:[],notas:{},gal:null,anuncio:null,ready:false};
 const colOf=id=>COL[[...String(id)].reduce((a,c)=>a+c.charCodeAt(0),0)%COL.length];
 const dur=c=>c.d||(svc(c.sv)||{}).m||30;
 const pr=c=>c.p??(svc(c.sv)||{}).p??0;
 const nm=c=>c.un||U(c.u).n;
-const svc=id=>S.sv.find(s=>s.id===id);
+const svc=id=>S.sv.find(s=>s.id===id)||{id,n:'Servicio',e:'✂️',m:30,p:0,d:'',del:true};
+const SVV=()=>S.sv.filter(s=>!s.del&&!s.oc); // servicios visibles para reservar
+const waN=()=>(S.cfg.wa||S.cfg.tel||'').replace(/\D/g,'');
+const appUrl=()=>new URL('./',location.href).href;
 const cita=id=>S.citas.find(c=>c.id===id);
 const key=o=>o.f+String(o.m).padStart(4,'0');
 const U=id=>S.users[id]||{n:(S.citas.find(c=>c.u===id)||{}).un||'Cliente',tel:'',ns:0,bloq:false,ci:{}};
 const isA=()=>MODE==='admin';
+calcD();
 const first=u=>U(u).n.split(' ')[0];
 const avN=(n,id,s=42)=>`<div class="av" style="width:${s}px;height:${s}px;background:${colOf(id)};font-size:${s/2.6}px">${esc((n||'?')[0])}</div>`;
 const av=(u,s=42)=>avN(U(u).n,u,s);
@@ -308,7 +338,7 @@ const cmp=(a,b)=>(a.f+pad(a.m)).localeCompare(b.f+pad(b.m));
 
 /* ================= navegación (botón Atrás tipo migas) ================= */
 const cur=()=>S.st[S.st.length-1];
-function go(v,p={}){S.st.push({v,p});render();scrollTo(0,0)}
+function go(v,p={}){if(v==='aj_hor')S.hor=null;S.st.push({v,p});render();scrollTo(0,0)}
 function back(){if($('#ov').classList.contains('on')){closeSheet();return true}if(S.st.length>1){S.st.pop();render();return true}return false}
 function tab(v){S.bk={};const r=S.st[0];S.st=v===r.v?[r]:[r,{v,p:{}}];render();scrollTo(0,0)}
 history.pushState({g:1},'');
@@ -331,7 +361,7 @@ function navTo(g){
 /* ================= render ================= */
 const CTABS=[['home','home','Inicio'],['book','add','Reservar'],['citas','cal','Mis citas'],['huecos','clock','Adelantar'],['perfil','user','Perfil']];
 const ATABS=[['agenda','cal','Agenda'],['clientes','users','Clientes'],['resumen','chart','Resumen'],['mensajes','msg','Mensajes'],['ajustes','gear','Ajustes']];
-const TITLES={home:'',book:'Nueva cita',book2:'Elige día y hora',book3:'Confirmar',ok:'',citas:'Mis citas',cita:'Tu cita',huecos:'Adelantar mi cita',hueco:'Hora libre',perfil:'Perfil',agenda:'Agenda',clientes:'Clientes',cli:'Ficha de cliente',resumen:'Resumen',mensajes:'Mensajes',ajustes:'Ajustes'};
+const TITLES={home:'',book:'Nueva cita',book2:'Elige día y hora',book3:'Confirmar',ok:'',citas:'Mis citas',cita:'Tu cita',huecos:'Adelantar mi cita',hueco:'Hora libre',perfil:'Perfil',agenda:'Agenda',clientes:'Clientes',cli:'Cliente',resumen:'Resumen',mensajes:'Mensajes',ajustes:'Ajustes',aj_neg:'Mi peluquería',aj_hor:'Horario',aj_sv:'Servicios',aj_res:'Normas de reserva',aj_qr:'Cartel y enlace',gal:'Galería'};
 
 /* ================= CLIENTE ================= */
 function rating(){const r=S.resenas;return r.length?(r.reduce((a,x)=>a+x.s,0)/r.length).toFixed(1):'–'}
@@ -342,68 +372,77 @@ function vHome(){
   const esp=S.espera.filter(w=>w.u===S.me);
   let h=`<div class="hello"><div class="mut">Hola,</div><h1>${esc(first(S.me))} 👋</h1></div>`;
   if(n){const s=svc(n.sv);
-    h+=`<div class="hero"><div class="lbl">Tu próxima cita · ${rel(n.f)}</div><div class="t">${toH(n.m)}</div><div class="sub">${fmtL(n.f)}<br>${s.e} ${s.n} · ${s.m} min · ${s.p} €</div>
-    <div class="gap">${n.conf?`<span class="badge ok">${ic('check',14)} Asistencia confirmada</span>`:isRem(n)?`<button class="btn acc s" onclick="confirmar('${n.id}')">${ic('check',16)} Confirmo que voy</button>`:''}
-    <button class="btn gh s" onclick="calSheet('${n.id}')">${ic('cal',16)} Al calendario</button>${isRem(n)?`<button class="btn gh s" onclick="anular('${n.id}')">No puedo ir</button>`:`<button class="btn gh s" onclick="go('cita',{id:'${n.id}'})">Cambiar o anular</button>`}</div></div>`;
-  } else h+=`<div class="hero"><div class="lbl">Sin citas pendientes</div><div class="t" style="font-size:calc(28px*var(--fs))">¿Te toca ya?</div><div class="gap"><button class="btn acc" onclick="tab('book')">${ic('plus',18)} Reservar cita</button></div></div>`;
-  if(n&&modeOf(S.me)==='off')h+=`<div class="card" style="margin-top:12px"><b class="sm">¿Te vendría bien antes?</b><div class="xs mut">Si alguien anula una hora anterior a la tuya, te avisamos y tú decides si la adelantas.</div><div class="gap"><button class="btn acc s grow" onclick="setAdv('avisar')">🔔 Sí, avisarme</button></div></div>`;
-  if(me.bloq)h+=`<div class="card" style="background:var(--bad2);margin-top:12px"><b>Reservas online bloqueadas</b><div class="sm">Has faltado a varias citas sin avisar. Llama al ${telF()} para desbloquearlo.</div></div>`;
-  if(anVis())h+=`<div class="card" style="margin-top:12px;border-left:4px solid var(--acc)"><div class="xs mut">📣 Aviso de la peluquería · ${fmt(S.anuncio.f)}</div><div style="margin-top:4px">${esc(S.anuncio.t)}</div></div>`;
-  h+=`<div class="sec-t">Accesos rápidos</div><div class="quick">
-    ${last?`<button class="qa" onclick="repeat('${last.sv}')"><div class="i">↻</div><b>Repetir</b><div class="xs mut">${svc(last.sv).n}</div></button>`:`<button class="qa" onclick="tab('book')"><div class="i">${ic('plus',18)}</div><b>Reservar</b><div class="xs mut">Elige servicio</div></button>`}
-    <button class="qa" onclick="tab('huecos')"><div class="i">${ic('clock',18)}</div><b>Adelantar cita</b><div class="xs mut">${advHuecos(S.me).length?advHuecos(S.me).length+' hora(s) libre(s) antes':({off:'Desactivado',avisar:'🔔 Te avisamos'})[modeOf(S.me)]}</div></button>
+    h+=`<div class="hero"><div class="lbl">Tu próxima cita · ${rel(n.f)}</div><div class="t">${toH(n.m)}</div><div class="sub">${fmtC(n.f)}<br>${s.e} ${esc(s.n)} · ${s.p} €</div>
+    <div class="gap">${n.conf?`<span class="badge ok">${ic('check',14)} Confirmada</span>`:isRem(n)?`<button class="btn acc s" onclick="confirmar('${n.id}')">${ic('check',16)} Voy</button>`:''}
+    <button class="btn gh s" onclick="calSheet('${n.id}')">${ic('cal',16)} Calendario</button><button class="btn gh s" onclick="go('cita',{id:'${n.id}'})">Cambiar</button></div></div>`;
+  } else h+=`<div class="hero"><div class="lbl">Sin citas</div><div class="t" style="font-size:calc(28px*var(--fs))">¿Te toca ya?</div><div class="gap"><button class="btn acc" onclick="tab('book')">${ic('plus',18)} Reservar</button></div></div>`;
+  if(n&&modeOf(S.me)==='off')h+=`<div class="card row" style="margin-top:12px"><div class="grow sm"><b>¿Te avisamos si queda libre antes?</b></div><button class="btn acc s" onclick="setAdv('avisar')">Sí</button></div>`;
+  if(me.bloq)h+=`<div class="card" style="background:var(--bad2);margin-top:12px"><b>Reservas online bloqueadas</b><div class="sm">Llama al ${telF()}.</div></div>`;
+  if(anVis())h+=`<div class="card" style="margin-top:12px;border-left:4px solid var(--acc)"><div class="xs mut">📣 ${fmt(S.anuncio.f)}</div><div style="margin-top:4px">${esc(S.anuncio.t)}</div></div>`;
+  h+=`<div class="quick" style="margin-top:16px">
+    ${last&&!svc(last.sv).del?`<button class="qa" onclick="repeat('${last.sv}')"><div class="i">↻</div><b>Repetir</b><div class="xs mut">${esc(svc(last.sv).n)}</div></button>`:`<button class="qa" onclick="tab('book')"><div class="i">${ic('plus',18)}</div><b>Reservar</b><div class="xs mut">${SVV().length} servicios</div></button>`}
+    <button class="qa" onclick="tab('huecos')"><div class="i">${ic('clock',18)}</div><b>Adelantar</b><div class="xs mut">${advHuecos(S.me).length?advHuecos(S.me).length+' libre(s)':modeOf(S.me)==='off'?'Desactivado':'🔔 Activado'}</div></button>
     <button class="qa" onclick="reviews()"><div class="i">★</div><b>${rating()} de 5</b><div class="xs mut">${S.resenas.length} opiniones</div></button>
     <button class="qa" onclick="contacto()"><div class="i">${ic('phone',18)}</div><b>Contactar</b><div class="xs mut">${telF()}</div></button></div>`;
-  if(esp.length)h+=`<div class="sec-t">Lista de espera</div>`+esp.map(w=>`<div class="card row"><div class="grow"><b>${fmtL(w.f)}</b><div class="sm mut">${svc(w.sv).n} · te avisamos si se libera un hueco</div></div><button class="btn gh s" onclick="leaveW('${w.id}')">Salir</button></div>`).join('');
+  if(esp.length)h+=`<div class="sec-t">Lista de espera</div>`+esp.map(w=>`<div class="card row"><div class="grow"><b>${fmtC(w.f)}</b><div class="xs mut">${esc(svc(w.sv).n)}</div></div><button class="btn gh s" onclick="leaveW('${w.id}')">Salir</button></div>`).join('');
+  h+=galStrip();
   h+=`<div class="sec-t">Dónde estamos</div><div class="card" style="padding:0;overflow:hidden">
-    <iframe title="Mapa" src="https://www.google.com/maps?q=${encodeURIComponent(S.cfg.dir)}&output=embed" style="width:100%;height:200px;border:0;display:block" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+    <iframe title="Mapa" src="https://www.google.com/maps?q=${encodeURIComponent(S.cfg.dir)}&output=embed" style="width:100%;height:190px;border:0;display:block" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
     <div style="padding:14px 16px"><div class="row sm">${ic('pin',18)}<div class="grow">${esc(S.cfg.dir)}</div></div>
-    <div class="row sm" style="margin-top:8px">${ic('clock',18)}<div>Martes a sábado · 10:00–14:00 y 16:30–20:00</div></div>
-    <div class="gap"><button class="btn acc grow" onclick="window.open('https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(S.cfg.dir))">${ic('pin',18)} Cómo llegar</button><button class="btn gh" onclick="location.href='tel:+34${S.cfg.tel}'">${ic('phone',18)}</button><button class="btn gh" onclick="window.open('https://wa.me/34${S.cfg.tel}')">${ic('wa',18)}</button></div></div></div>`;
+    <div class="row sm" style="margin-top:8px">${ic('clock',18)}<div class="grow">${esc(horTxt())}</div></div>
+    ${proxCierre()}
+    <div class="gap"><button class="btn acc grow" onclick="window.open('https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(S.cfg.dir))">${ic('pin',18)} Cómo llegar</button><button class="btn gh" aria-label="Llamar" onclick="location.href='tel:+34${S.cfg.tel}'">${ic('phone',18)}</button><button class="btn gh" aria-label="WhatsApp" onclick="window.open('https://wa.me/34${waN()}')">${ic('wa',18)}</button>${S.cfg.ig?`<button class="btn gh" aria-label="Instagram" onclick="window.open('https://instagram.com/${esc(igU())}')">${ic('ig',18)}</button>`:''}</div></div></div>`;
   return h;
 }
-const telF=()=>S.cfg.tel.replace(/(\d{3})(\d{2})(\d{2})(\d{2})/,'$1 $2 $3 $4');
-function contacto(){sheet(`<h3>${esc(S.cfg.name)}</h3><p class="mut sm">${telF()}</p><button class="btn full" onclick="location.href='tel:+34${S.cfg.tel}'">${ic('phone',18)} Llamar</button><button class="btn gh full" style="margin-top:8px" onclick="window.open('https://wa.me/34${S.cfg.tel}')">${ic('wa',18)} WhatsApp</button><button class="btn gh full" style="margin-top:8px" onclick="window.open('https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(S.cfg.dir))">${ic('pin',18)} Cómo llegar</button>`)}
+const igU=()=>String(S.cfg.ig||'').replace(/^.*instagram\.com\//,'').replace(/[@/\s]/g,'');
+function proxCierre(){const c=(S.cfg.cerr||[]).filter(x=>x.b>=TODAY&&dd(x.a)<=30).sort((a,b)=>a.a.localeCompare(b.a))[0];
+  return c?`<div class="row sm" style="margin-top:8px;color:var(--warn)">🏖 <div class="grow">${c.t?esc(c.t)+': ':''}cerrado ${c.a===c.b?'el '+fmt(c.a):'del '+fmt(c.a)+' al '+fmt(c.b)}</div></div>`:''}
+const telF=()=>String(S.cfg.tel||'').replace(/(\d{3})(\d{2})(\d{2})(\d{2})/,'$1 $2 $3 $4');
+function contacto(){sheet(`<h3>${esc(S.cfg.name)}</h3><button class="btn full" onclick="location.href='tel:+34${S.cfg.tel}'">${ic('phone',18)} Llamar · ${telF()}</button><button class="btn gh full" style="margin-top:8px" onclick="window.open('https://wa.me/34${waN()}')">${ic('wa',18)} WhatsApp</button>${S.cfg.ig?`<button class="btn gh full" style="margin-top:8px" onclick="window.open('https://instagram.com/${esc(igU())}')">${ic('ig',18)} Instagram</button>`:''}<button class="btn gh full" style="margin-top:8px" onclick="window.open('https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(S.cfg.dir))">${ic('pin',18)} Cómo llegar</button>`)}
 function reviews(){
-  sheet(`<h3><span class="stars">★</span> ${rating()} · ${S.resenas.length} opiniones</h3><p class="mut sm">Solo pueden opinar clientes que han venido. Se muestran las últimas 20.</p>`+
-  S.resenas.map(r=>`<div class="card"><div class="row">${avN(r.n,r.u,32)}<div class="grow"><b class="sm">${esc(r.n)}</b><div class="xs mut">${fmt(r.f)}</div></div><span class="stars">${'★'.repeat(r.s)}${'☆'.repeat(5-r.s)}</span></div>${r.t?`<div class="sm" style="margin-top:8px">${esc(r.t)}</div>`:''}</div>`).join(''));
+  sheet(`<h3><span class="stars">★</span> ${rating()} · ${S.resenas.length} opiniones</h3>`+
+  (S.resenas.length?S.resenas.map(r=>`<div class="card"><div class="row">${avN(r.n,r.u,32)}<div class="grow"><b class="sm">${esc(r.n)}</b><div class="xs mut">${fmt(r.f)}</div></div><span class="stars">${'★'.repeat(r.s)}${'☆'.repeat(5-r.s)}</span></div>${r.t?`<div class="sm" style="margin-top:8px">${esc(r.t)}</div>`:''}</div>`).join(''):'<div class="empty">Aún no hay opiniones</div>'));
 }
-function repeat(sv){S.bk={sv};S.st=[S.st[0],{v:'book',p:{}},{v:'book2',p:{}}];render()}
+function repeat(sv){if(svc(sv).del||svc(sv).oc){tab('book');return}S.bk={sv};S.st=[S.st[0],{v:'book',p:{}},{v:'book2',p:{}}];render()}
 
 function vBook(){
-  if(U(S.me).bloq)return `<div class="empty"><h3>Reservas bloqueadas</h3>Llama a la peluquería para desbloquearlo.</div>`;
-  if(pend1()>=S.cfg.max)return `<div class="card"><b>Ya tienes ${S.cfg.max} citas pendientes</b><div class="sm mut" style="margin-top:4px">Es el máximo para que nadie acapare la agenda. Anula o cambia una para reservar otra.</div><div class="gap"><button class="btn gh" onclick="tab('citas')">Ver mis citas</button></div></div>`;
-  return `<div class="steps"><i class="on"></i><i></i><i></i></div><p class="mut" style="margin-top:0">¿Qué te hacemos?</p>`+
-  S.sv.map((s,i)=>`<button class="svc ${S.bk.sv===s.id?'on':''}" onclick="S.bk={sv:'${s.id}',rep:S.bk.rep};go('book2')"><div class="ic c${i%5}">${s.e}</div><div class="grow"><b>${esc(s.n)}</b><div class="xs mut">${esc(s.d)}</div></div><div class="pr"><b>${s.p} €</b><span class="xs mut">${s.m} min</span></div></button>`).join('');
+  if(U(S.me).bloq)return `<div class="empty"><h3>Reservas bloqueadas</h3>Llama a la peluquería.</div>`;
+  if(pend1()>=S.cfg.max)return `<div class="card"><b>Ya tienes ${S.cfg.max} citas pendientes</b><div class="gap"><button class="btn gh" onclick="tab('citas')">Mis citas</button></div></div>`;
+  if(!D.length)return `<div class="empty"><h3>Agenda cerrada</h3>Ahora mismo no hay días disponibles.</div>`;
+  return `<div class="steps"><i class="on"></i><i></i><i></i></div>`+
+  SVV().map((s,i)=>`<button class="svc ${S.bk.sv===s.id?'on':''}" onclick="S.bk={sv:'${s.id}',rep:S.bk.rep};go('book2')"><div class="ic c${i%5}">${s.e}</div><div class="grow"><b>${esc(s.n)}</b>${s.d?`<div class="xs mut">${esc(s.d)}</div>`:''}</div><div class="pr"><b>${s.p} €</b><span class="xs mut">${s.m} min</span></div></button>`).join('');
 }
 function vBook2(){
-  const s=svc(S.bk.sv);if(!s){return vBook()}
-  if(!S.bk.f)S.bk.f=D.find(f=>freeSlots(f,s.m,EX()).length)||D[0];
-  const f=S.bk.f,fr=freeSlots(f,s.m,EX());
+  const s=svc(S.bk.sv);if(!S.bk.sv||s.del){return vBook()}
+  if(!S.bk.f||!D.includes(S.bk.f))S.bk.f=D.find(f=>freeSlots(f,s.m,EX()).length)||D[0];
+  const f=S.bk.f,fr=freeSlots(f,s.m,EX()),bl=BL(f);
   const chips=D.map(d=>{const n=freeSlots(d,s.m,EX()).length;const o=dObj(d);return `<button class="dc ${d===f?'on':''}" onclick="S.bk.f='${d}';render()"><small>${o.toLocaleDateString('es-ES',{weekday:'short'}).replace('.','')}</small><b>${o.getDate()}</b><i class="${n===0?'none':n<4?'few':''}"></i></button>`}).join('');
-  const grid=i=>`<div class="slots">${SLOTS.filter(x=>x.b===i).map(x=>fits(f,x.m,s.m,EX())?`<button class="slot" onclick="S.bk.m=${x.m};go('book3')">${toH(x.m)}</button>`:`<button class="slot off" onclick="waitSheet('${f}')">${toH(x.m)}</button>`).join('')}</div>`;
+  const grid=i=>`<div class="slots">${SLOTS(f).filter(x=>x.b===i).map(x=>fits(f,x.m,s.m,EX())?`<button class="slot" onclick="S.bk.m=${x.m};go('book3')">${toH(x.m)}</button>`:`<button class="slot off" onclick="waitSheet('${f}')">${toH(x.m)}</button>`).join('')}</div>`;
+  const tn=i=>bl.length===1?'':`<div class="part">${bl[i][0]<840?'MAÑANA':'TARDE'}</div>`;
   return `<div class="steps"><i class="on"></i><i class="on"></i><i></i></div>
   <div class="card row" style="padding:12px"><span style="font-size:calc(22px*var(--fs))">${s.e}</span><div class="grow"><b>${esc(s.n)}</b><div class="xs mut">${s.m} min · ${s.p} €</div></div><button class="btn gh s" onclick="back()">Cambiar</button></div>
-  <div class="days">${chips}</div><div class="xs mut">● muchos huecos &nbsp; <span style="color:var(--warn)">●</span> pocos &nbsp; <span style="color:#bbb">●</span> completo</div>
-  <h3 style="margin:16px 0 0">${fmtC(f)}</h3>
-  ${fr.length?`<div class="part">MAÑANA</div>${grid(0)}<div class="part">TARDE</div>${grid(1)}<p class="xs mut">Las horas punteadas están ocupadas. Tócalas para apuntarte a la lista de espera.</p>`
-  :`<div class="card" style="margin-top:12px;text-align:center"><b>Este día está completo</b><div class="sm mut" style="margin:4px 0 10px">Te avisamos al momento si alguien anula.</div><button class="btn acc" onclick="joinW('${f}')">🔔 Avisarme si hay hueco</button></div>`}`;
+  <div class="days">${chips}</div>
+  <h3 style="margin:14px 0 0">${fmtC(f)}</h3>
+  ${fr.length?bl.map((_,i)=>tn(i)+grid(i)).join('')
+  :`<div class="card" style="margin-top:12px;text-align:center"><b>Día completo</b><div class="gap" style="justify-content:center"><button class="btn acc" onclick="joinW('${f}')">🔔 Avísame si se libera</button></div></div>`}`;
 }
-function waitSheet(f){sheet(`<h3>Hora ocupada</h3><p class="sm">¿Quieres que te avisemos si se libera un hueco el <b>${fmtL(f)}</b>? El primero que reserve se lo queda.</p><div class="gap"><button class="btn gh grow" onclick="closeSheet()">No, gracias</button><button class="btn acc grow" onclick="closeSheet();joinW('${f}')">🔔 Avisarme</button></div>`)}
+function waitSheet(f){sheet(`<h3>Hora ocupada</h3><p class="sm">¿Te avisamos si se libera algo el ${fmtL(f)}?</p><div class="gap"><button class="btn gh grow" onclick="closeSheet()">No</button><button class="btn acc grow" onclick="closeSheet();joinW('${f}')">🔔 Avísame</button></div>`)}
 function vBook3(){
-  const s=svc(S.bk.sv),{f,m}=S.bk;
+  const s=svc(S.bk.sv),{f,m}=S.bk,me=U(S.me);
   return `<div class="steps"><i class="on"></i><i class="on"></i><i class="on"></i></div>
-  <div class="card sum"><div class="r"><span class="mut">Servicio</span><b>${s.e} ${esc(s.n)}</b></div><div class="r"><span class="mut">Día</span><b>${fmtC(f)}</b></div><div class="r"><span class="mut">Hora</span><b>${toH(m)} – ${toH(m+s.m)}</b></div><div class="r"><span class="mut">Precio</span><b>${s.p} € <span class="xs mut">(pagas en el local)</span></b></div></div>
-  <div class="part">NOTA PARA EL PELUQUERO (opcional)</div><textarea id="nota" maxlength="140" placeholder="Ej.: quiero probar un degradado">${esc(S.bk.nota||'')}</textarea>
-  ${S.bk.rep&&cita(S.bk.rep)?`<div class="card xs" style="margin-top:12px;background:var(--warn2)">🔁 Al confirmar, se anula tu cita del <b>${lbl(cita(S.bk.rep))}</b> y esa hora queda libre.</div>`:''}
-  <div class="card xs mut" style="margin-top:12px">ℹ️ ${esc(S.cfg.pol)}</div>
-  <button class="btn acc full" id="rbtn" style="margin-top:6px;padding:15px" onclick="reservar()">Confirmar reserva</button>`;
+  <div class="card sum"><div class="r"><span class="mut">Servicio</span><b>${s.e} ${esc(s.n)}</b></div><div class="r"><span class="mut">Día</span><b>${fmtC(f)}</b></div><div class="r"><span class="mut">Hora</span><b>${toH(m)} – ${toH(m+s.m)}</b></div><div class="r"><span class="mut">Precio</span><b>${s.p} €</b></div></div>
+  ${me.tel?'':`<div class="part">TU TELÉFONO</div><input class="in" id="btel" inputmode="tel" maxlength="15" placeholder="Para avisarte si hay cambios">`}
+  <div class="part">NOTA (opcional)</div><textarea id="nota" maxlength="140" placeholder="Ej.: degradado bajo">${esc(S.bk.nota||'')}</textarea>
+  ${S.bk.rep&&cita(S.bk.rep)?`<div class="card xs" style="margin-top:12px;background:var(--warn2)">🔁 Se anulará tu cita del <b>${lbl(cita(S.bk.rep))}</b>.</div>`:''}
+  ${normas()?`<div class="xs mut" style="margin-top:10px">${normas()}</div>`:''}
+  <button class="btn acc full" id="rbtn" style="margin-top:12px;padding:15px" onclick="reservar()">Reservar</button>`;
 }
-function vOk(p){const c=cita(p.id);if(!c)return `<div class="empty">Reservando…<div class="gap" style="justify-content:center"><button class="btn gh" onclick="tab('home')">Ir al inicio</button></div></div>`;const s=svc(c.sv);
-  return `<div class="okmark">${ic('check',44)}</div><h1 style="text-align:center;margin:0">¡Reservado!</h1><p class="mut" style="text-align:center">Te esperamos el <b style="color:var(--ink)">${fmtL(c.f)}</b> a las <b style="color:var(--ink)">${toH(c.m)}</b>.<br>Te mandaremos un recordatorio el día antes.</p>
+function normas(){const a=+S.cfg.anul||0,x=[];if(a)x.push(`Puedes anular hasta ${a} h antes.`);if(S.cfg.pol)x.push(esc(S.cfg.pol));return x.join(' ')}
+function vOk(p){const c=cita(p.id);if(!c)return `<div class="empty">Reservando…</div>`;const s=svc(c.sv);
+  return `<div class="okmark">${ic('check',44)}</div><h1 style="text-align:center;margin:0">¡Reservado!</h1><p class="mut" style="text-align:center">${fmtC(c.f)} · <b style="color:var(--ink)">${toH(c.m)}</b></p>
   <div class="card row"><span style="font-size:calc(24px*var(--fs))">${s.e}</span><div class="grow"><b>${esc(s.n)}</b><div class="xs mut">${s.m} min · ${s.p} €</div></div></div>
-  <button class="btn full" onclick="calSheet('${c.id}')">${ic('cal',18)} Añadir a mi calendario</button>
-  <button class="btn gh full" style="margin-top:8px" onclick="tab('home')">Volver al inicio</button>`;
+  <button class="btn full" onclick="calSheet('${c.id}')">${ic('cal',18)} Añadir al calendario</button>
+  <button class="btn gh full" style="margin-top:8px" onclick="tab('home')">Inicio</button>`;
 }
 /* ----- ritmo de visitas ----- */
 const visitas=u=>[...new Set(S.citas.filter(c=>c.u===u&&c.e==='completada').map(c=>c.f))].sort();
@@ -417,13 +456,11 @@ function freq(u){
   return{ok:true,n:v.length,avg,label,last,next:ymd(addD(dObj(last),avg)),min:Math.min(...ints),max:Math.max(...ints)};
 }
 function ritmoCard(u){
-  const f=freq(u);
-  if(!f.ok)return `<div class="card info"><b class="sm">📈 Tu ritmo de visitas</b><div class="xs mut" style="margin-top:4px">${f.n?`Llevas ${f.n} visita${f.n===1?'':'s'}.`:'Aún no tienes visitas.'} Con 3 visitas te diremos cada cuánto sueles venir, para que puedas planificar.</div></div>`;
+  const f=freq(u);if(!f.ok)return '';
   const up=S.citas.filter(c=>c.u===u&&fut(c)).sort(cmp)[0],late=dd(f.next)<=0;
-  return `<div class="hero" style="margin-bottom:12px"><div class="lbl">📈 Tu ritmo habitual</div><div class="t" style="font-size:calc(30px*var(--fs))">Vienes ${f.label}</div>
-  <div class="sub">Última visita: ${fmt(f.last)} (${rel(f.last)}).<br>${up?'':late?'Ya te tocaría venir.':`Te tocaría hacia el <b>${fmt(f.next)}</b> (${rel(f.next)}).`}</div>
-  <div class="xs" style="margin-top:6px;opacity:.85">${f.min===f.max?`Unos ${f.min} días entre visitas`:`Entre ${f.min} y ${f.max} días entre visitas`} · basado en tus últimas ${Math.min(f.n,6)}.</div>
-  <div class="gap">${up?`<span class="badge ok">${ic('check',14)} Ya tienes cita: ${fmt(up.f)}</span>`:`<button class="btn acc s" onclick="planRitmo()">Reservar para esa fecha</button>`}</div></div>`;
+  return `<div class="hero" style="margin-bottom:12px"><div class="lbl">Tu ritmo</div><div class="t" style="font-size:calc(28px*var(--fs))">Vienes ${f.label}</div>
+  <div class="sub">${up?`Próxima: ${fmt(up.f)}`:late?'Ya te tocaría venir.':`Te tocaría hacia el ${fmt(f.next)}.`}</div>
+  ${up?'':`<div class="gap"><button class="btn acc s" onclick="planRitmo()">Reservar</button></div>`}</div>`;
 }
 function planRitmo(){
   const f=freq(S.me);if(!f.ok)return;
@@ -438,40 +475,37 @@ function planRitmo(){
 function vCitas(){
   const mine=S.citas.filter(c=>c.u===S.me);
   const pr=mine.filter(fut).sort(cmp),hi=mine.filter(c=>!fut(c)).sort(cmp).reverse();
-  const st={completada:'<span class="badge ok">Completada</span>',noshow:'<span class="badge bad">No asististe</span>',cancelada:'<span class="badge n">Anulada</span>'};
+  const st={completada:'<span class="badge ok">Hecha</span>',noshow:'<span class="badge bad">No fuiste</span>',cancelada:'<span class="badge n">Anulada</span>'};
   let h=`<div class="seg"><button class="${S.ct==='prox'?'on':''}" onclick="S.ct='prox';render()">Próximas (${pr.length})</button><button class="${S.ct==='hist'?'on':''}" onclick="S.ct='hist';render()">Historial</button></div>`;
-  if(S.ct==='prox')h+=pr.length?pr.map(c=>{const s=svc(c.sv);return `<div class="card tap row" onclick="go('cita',{id:'${c.id}'})"><div class="col" style="align-items:center;width:52px;flex:none"><small class="mut xs" style="text-transform:uppercase">${dObj(c.f).toLocaleDateString('es-ES',{month:'short'}).replace('.','')}</small><b class="serif" style="font-size:calc(26px*var(--fs));line-height:1">${dObj(c.f).getDate()}</b></div><div class="grow"><b>${toH(c.m)} · ${esc(s.n)}</b><div class="xs mut">${rel(c.f)} · ${s.p} €</div><div style="margin-top:4px">${c.conf?'<span class="badge ok">Confirmada</span>':''}</div></div><span class="mut">›</span></div>`}).join('')+`<p class="xs mut">Máximo ${S.cfg.max} citas pendientes por persona.</p>`
-    :`<div class="empty">No tienes citas próximas<div class="gap" style="justify-content:center"><button class="btn acc" onclick="tab('book')">Reservar</button></div></div>`;
-  else h+=ritmoCard(S.me)+(hi.length?`<div class="sec-t">Mis visitas</div>`:'')+(hi.length?hi.map(c=>{const s=svc(c.sv);const vv=visitas(S.me),ix=vv.indexOf(c.f),gp=c.e==='completada'&&ix>0?gapDays(vv[ix-1],c.f):null;return `<div class="card"><div class="row"><div class="grow"><b>${esc(s.n)}</b><div class="xs mut">${lbl(c)}${gp?` · ${gp} días tras la anterior`:''}</div></div>${st[c.e]||''}</div>${c.e==='completada'?`<div class="gap"><button class="btn gh s" onclick="repeat('${c.sv}')">↻ Repetir</button>${c.rated?'<span class="xs mut" style="align-self:center">✓ Ya valorada</span>':`<button class="btn soft s" onclick="rate('${c.id}')">★ Valorar</button>`}</div>`:''}</div>`}).join(''):'');
+  if(S.ct==='prox')h+=pr.length?pr.map(c=>{const s=svc(c.sv);return `<div class="card tap row" onclick="go('cita',{id:'${c.id}'})"><div class="col" style="align-items:center;width:52px;flex:none"><small class="mut xs" style="text-transform:uppercase">${dObj(c.f).toLocaleDateString('es-ES',{month:'short'}).replace('.','')}</small><b class="serif" style="font-size:calc(26px*var(--fs));line-height:1">${dObj(c.f).getDate()}</b></div><div class="grow"><b>${toH(c.m)} · ${esc(s.n)}</b><div class="xs mut">${rel(c.f)} · ${s.p} €</div>${c.conf?'<div style="margin-top:4px"><span class="badge ok">Confirmada</span></div>':''}</div><span class="mut">›</span></div>`}).join('')
+    :`<div class="empty">Sin citas próximas<div class="gap" style="justify-content:center"><button class="btn acc" onclick="tab('book')">Reservar</button></div></div>`;
+  else h+=ritmoCard(S.me)+(hi.length?hi.map(c=>{const s=svc(c.sv);return `<div class="card"><div class="row"><div class="grow"><b>${esc(s.n)}</b><div class="xs mut">${lbl(c)}</div></div>${st[c.e]||''}</div>${c.e==='completada'?`<div class="gap">${s.del||s.oc?'':`<button class="btn gh s" onclick="repeat('${c.sv}')">↻ Repetir</button>`}${c.rated?'':`<button class="btn soft s" onclick="rate('${c.id}')">★ Valorar</button>`}</div>`:''}</div>`}).join(''):'<div class="empty">Aún no hay visitas</div>');
   return h;
 }
 function vCita(p){
   const c=cita(p.id);if(!c||!fut(c))return `<div class="empty">Esta cita ya no está disponible.</div>`;
-  const s=svc(c.sv);
-  return `<div class="hero"><div class="lbl">${rel(c.f)}</div><div class="t">${toH(c.m)}</div><div class="sub">${fmtC(c.f)}</div><div style="margin-top:8px">${s.e} ${esc(s.n)} · ${s.m} min · ${s.p} €</div>${c.nota?`<div class="xs" style="margin-top:6px;opacity:.8">Tu nota: ${esc(c.nota)}</div>`:''}</div>
-  ${isRem(c)?`<div class="card" style="margin-top:12px;border:2px solid var(--acc)"><b>🔔 ¿Vienes ${rel(c.f)} a las ${toH(c.m)}?</b><div class="gap"><button class="btn ok grow" onclick="confirmar('${c.id}')">${ic('check',18)} Sí, voy</button><button class="btn gh grow" style="color:var(--bad)" onclick="anular('${c.id}')">No puedo ir</button></div><div class="xs mut" style="margin-top:8px">Si no puedes, la hora se ofrece sola a otros clientes.</div></div>`:''}
-  <div class="card" style="margin-top:12px">
-    ${c.conf?`<div class="row" style="margin-bottom:8px"><span class="badge ok">${ic('check',14)} Asistencia confirmada</span></div>`:''}
-    <button class="btn gh full" onclick="calSheet('${c.id}')">${ic('cal',18)} Añadir al calendario</button></div>
-  <div class="sec-t">⏰ Si queda libre una hora antes</div>${advPick()}
-  <div class="sec-t">¿No puedes venir?</div>
-  <div class="card"><b>Elegir otra hora libre</b><div class="sm mut" style="margin:4px 0 10px">Anulamos esta y reservas otra con el mismo servicio.</div><button class="btn gh full" onclick="mover('${c.id}')">Cambiar de hora</button></div>
-  <button class="btn full" style="background:none;color:var(--bad)" onclick="anular('${c.id}')">Anular la cita</button>`;
+  const s=svc(c.sv),late=tarde(c);
+  return `<div class="hero"><div class="lbl">${rel(c.f)}</div><div class="t">${toH(c.m)}</div><div class="sub">${fmtC(c.f)}</div><div style="margin-top:8px">${s.e} ${esc(s.n)} · ${s.m} min · ${s.p} €</div>${c.nota?`<div class="xs" style="margin-top:6px;opacity:.8">📝 ${esc(c.nota)}</div>`:''}</div>
+  ${isRem(c)?`<div class="card" style="margin-top:12px;border:2px solid var(--acc)"><b>¿Vienes ${rel(c.f)} a las ${toH(c.m)}?</b><div class="gap"><button class="btn ok grow" onclick="confirmar('${c.id}')">${ic('check',18)} Sí, voy</button>${late?'':`<button class="btn gh grow" style="color:var(--bad)" onclick="anular('${c.id}')">No puedo</button>`}</div></div>`:''}
+  <div class="card" style="margin-top:12px">${c.conf?`<div style="margin-bottom:10px"><span class="badge ok">${ic('check',14)} Confirmada</span></div>`:''}
+    <button class="btn gh full" onclick="calSheet('${c.id}')">${ic('cal',18)} Añadir al calendario</button>
+    ${late?'':`<button class="btn gh full" style="margin-top:8px" onclick="mover('${c.id}')">Cambiar de hora</button>`}</div>
+  <div class="sec-t">Si queda libre antes</div>${advPick()}
+  ${late?`<div class="card sm" style="margin-top:12px">Para anular a menos de ${+S.cfg.anul} h, llama al <a href="tel:+34${S.cfg.tel}">${telF()}</a>.</div>`:`<button class="btn full" style="background:none;color:var(--bad);margin-top:8px" onclick="anular('${c.id}')">Anular la cita</button>`}`;
 }
 /* Cuando una hora queda libre: avisa a quien tiene una cita POSTERIOR (si lo ha activado) y a la lista de espera de ese día */
-function advPick(){const m=modeOf(S.me);return `<label class="card row" style="cursor:pointer;margin:0"><div class="grow"><b class="sm">🔔 Avisarme si queda libre una hora antes</b><div class="xs mut">${m==='avisar'?'Activado: te avisamos y tú decides si la adelantas':'Desactivado: no recibirás estos avisos'}</div></div><span class="sw"><input type="checkbox" ${m==='avisar'?'checked':''} onchange="setAdv(this.checked?'avisar':'off')"><span></span></span></label>`}
+function advPick(){const m=modeOf(S.me);return `<label class="card row" style="cursor:pointer;margin:0"><div class="grow"><b class="sm">🔔 Avisarme si queda libre antes</b></div><span class="sw"><input type="checkbox" ${m==='avisar'?'checked':''} onchange="setAdv(this.checked?'avisar':'off')"><span></span></span></label>`}
 function anular(id){const c=cita(id);
-  sheet(`<h3>¿Anular la cita?</h3><p class="sm"><b>${esc(svc(c.sv).n)}</b> · ${fmtL(c.f)} a las ${toH(c.m)}</p><p class="xs mut">${esc(S.cfg.pol)}</p><p class="sm">💡 Avisaremos a los clientes que tienen cita más tarde, por si quieren adelantarla.</p>
-  <div class="gap"><button class="btn gh grow" onclick="closeSheet()">Volver</button><button class="btn bad grow" onclick="doAnular('${id}')">Sí, anular</button></div>`)}
+  if(tarde(c)){toast(`Para anular a menos de ${+S.cfg.anul} h, llama a la peluquería`);return}
+  sheet(`<h3>¿Anular la cita?</h3><p class="sm">${esc(svc(c.sv).n)} · ${fmtL(c.f)} a las ${toH(c.m)}</p>
+  <div class="gap"><button class="btn gh grow" onclick="closeSheet()">Volver</button><button class="btn bad grow" onclick="doAnular('${id}')">Anular</button></div>`)}
 function mover(id){const c=cita(id);
-  sheet(`<h3>Cambiar de hora</h3><p class="sm">Elegirás una nueva hora para <b>${esc(svc(c.sv).n)}</b>. Tu cita actual se anulará al confirmar la nueva.</p><div class="gap"><button class="btn gh grow" onclick="closeSheet()">Volver</button><button class="btn acc grow" onclick="doMover('${id}')">Elegir nueva hora</button></div>`)}
+  sheet(`<h3>Cambiar de hora</h3><p class="sm">Eliges otra hora y la actual se anula al confirmar.</p><div class="gap"><button class="btn gh grow" onclick="closeSheet()">Volver</button><button class="btn acc grow" onclick="doMover('${id}')">Elegir hora</button></div>`)}
 function calDates(c){const s=svc(c.sv),t=m=>c.f.replace(/-/g,'')+'T'+toH(m).replace(':','')+'00';return [t(c.m),t(c.m+s.m)]}
 function calSheet(id){
-  sheet(`<h3>Añadir al calendario</h3><p class="mut sm">Elige tu calendario:</p>
+  sheet(`<h3>Añadir al calendario</h3>
   <button class="btn full" onclick="calGoogle('${id}')">${ic('cal',18)} Google Calendar</button>
-  <div class="xs mut" style="margin:6px 2px 14px">Se abre con la cita ya rellenada: solo pulsa Guardar. Es lo más fácil si usas Gmail o un móvil Android.</div>
-  <button class="btn gh full" onclick="ics('${id}')">Apple, Outlook u otros (archivo .ics)</button>
-  <div class="xs mut" style="margin:6px 2px 0">Se descarga un archivo: ábrelo (en el móvil, desde las descargas) y elige "Añadir". Solo funciona si tienes un programa de calendario instalado.</div>`)
+  <button class="btn gh full" style="margin-top:8px" onclick="ics('${id}')">iPhone, Outlook y otros</button>`)
 }
 function calGoogle(id){const c=cita(id),s=svc(c.sv),[a,b]=calDates(c);closeSheet();
   window.open('https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(s.n+' · '+S.cfg.name)+'&dates='+a+'/'+b+'&ctz=Europe/Madrid&location='+encodeURIComponent(S.cfg.dir)+'&details='+encodeURIComponent('Cita en '+S.cfg.name+'. Tel. '+telF()))}
@@ -484,25 +518,22 @@ function ics(id){
 
 /* ----- adelantar cita ----- */
 function vHuecos(){
-  const on=modeOf(S.me)!=='off',list=advHuecos(S.me),mine=S.citas.filter(c=>c.u===S.me&&fut(c));
-  let h=`<div class="card sm info"><b>¿Cómo funciona?</b><ol style="margin:6px 0 0;padding-left:18px"><li>Alguien anula su cita.</li><li>Si tú tienes una cita <b>más tarde</b>, puedes quedarte esa hora.</li><li>Tú decides si adelantas tu cita. El primero que la coge se la queda.</li></ol></div>
-  <div class="sec-t">Si queda libre una hora antes que tu cita</div>${advPick()}`;
-  h+=`<div class="sec-t">Horas libres antes que tus citas</div>`;
-  if(!mine.length)return h+`<div class="card sm mut">No tienes citas pendientes. Reserva una y, si queda libre una hora antes, podrás adelantarla.</div>`;
-  return h+(list.length?list.map(hu=>`<div class="card tap row" onclick="go('hueco',{id:'${hu.id}'})"><div class="col" style="align-items:center;width:52px;flex:none"><small class="mut xs" style="text-transform:uppercase">${dObj(hu.f).toLocaleDateString('es-ES',{month:'short'}).replace('.','')}</small><b class="serif" style="font-size:calc(26px*var(--fs));line-height:1">${dObj(hu.f).getDate()}</b></div><div class="grow"><b>${toH(hu.m)} · ${rel(hu.f)}</b><div class="xs mut">Libre ahora mismo</div></div><button class="btn acc s">Adelantar</button></div>`).join('')
-   :`<div class="card sm mut">Ahora mismo no hay horas libres antes de tus citas.${on?' Te avisaremos en cuanto alguien anule.':''}</div>`);
+  const list=advHuecos(S.me),mine=S.citas.filter(c=>c.u===S.me&&fut(c));
+  let h=`<p class="sm mut" style="margin-top:0">Si alguien anula una hora anterior a tu cita, puedes quedártela.</p>${advPick()}<div class="sec-t">Horas libres antes que tu cita</div>`;
+  if(!mine.length)return h+`<div class="card sm mut">No tienes citas pendientes.</div>`;
+  return h+(list.length?list.map(hu=>`<div class="card tap row" onclick="go('hueco',{id:'${hu.id}'})"><div class="col" style="align-items:center;width:52px;flex:none"><small class="mut xs" style="text-transform:uppercase">${dObj(hu.f).toLocaleDateString('es-ES',{month:'short'}).replace('.','')}</small><b class="serif" style="font-size:calc(26px*var(--fs));line-height:1">${dObj(hu.f).getDate()}</b></div><div class="grow"><b>${toH(hu.m)} · ${rel(hu.f)}</b></div><button class="btn acc s">Adelantar</button></div>`).join('')
+   :`<div class="card sm mut">Ahora mismo no hay ninguna.</div>`);
 }
 function vHueco(p){
   const hu=S.huecos.find(x=>x.id===p.id);if(!hu)return '<div class="empty">Este aviso ya no existe.</div>';
   const libre=hFree(hu),opts=advOpts(S.me,hu);
-  let h=`<div class="hero"><div class="lbl">${libre?'Hora libre · '+rel(hu.f):'Ya no está libre'}</div><div class="t">${toH(hu.m)}</div><div class="sub">${fmtC(hu.f)}</div></div>`;
-  if(!libre)return h+`<div class="card" style="margin-top:12px"><b>Vaya, otra persona ha sido más rápida</b><div class="sm mut" style="margin-top:4px">El primero que adelanta su cita se queda la hora. Te avisaremos si queda libre otra.</div><div class="gap"><button class="btn gh" onclick="tab('huecos')">Ver otras horas libres</button></div></div>`;
-  if(!opts.length)return h+`<div class="card sm" style="margin-top:12px">Ninguna de tus citas cabe en esta hora (el servicio dura más que el hueco libre).</div>`;
-  return h+`<div class="sec-t">¿Qué cita quieres adelantar?</div>`+opts.map(c=>{const s=svc(c.sv);return `<div class="card"><div class="row"><span style="font-size:calc(22px*var(--fs))">${s.e}</span><div class="grow"><b>${esc(s.n)}</b><div class="xs mut">Ahora: ${lbl(c)}</div></div></div><button class="btn acc full" style="margin-top:12px" onclick="adelantar('${hu.id}','${c.id}')">⏰ Adelantar al ${fmt(hu.f)} · ${toH(hu.m)}</button></div>`}).join('')+
-  `<p class="xs mut">Tu hora antigua quedará libre para otros clientes.</p>`;
+  let h=`<div class="hero"><div class="lbl">${libre?'Libre · '+rel(hu.f):'Ya no está libre'}</div><div class="t">${toH(hu.m)}</div><div class="sub">${fmtC(hu.f)}</div></div>`;
+  if(!libre)return h+`<div class="card" style="margin-top:12px"><b>Otra persona ha sido más rápida</b><div class="gap"><button class="btn gh" onclick="tab('huecos')">Ver otras</button></div></div>`;
+  if(!opts.length)return h+`<div class="card sm" style="margin-top:12px">Tu servicio no cabe en esta hora.</div>`;
+  return h+opts.map(c=>{const s=svc(c.sv);return `<div class="card" style="margin-top:12px"><div class="row"><span style="font-size:calc(22px*var(--fs))">${s.e}</span><div class="grow"><b>${esc(s.n)}</b><div class="xs mut">Ahora: ${lbl(c)}</div></div></div><button class="btn acc full" style="margin-top:12px" onclick="adelantar('${hu.id}','${c.id}')">Adelantar a las ${toH(hu.m)}</button></div>`}).join('');
 }
 function adelantar(hid,cid){const hu=S.huecos.find(x=>x.id===hid),c=cita(cid);
-  sheet(`<h3>¿Adelantar tu cita?</h3><div class="card sum" style="margin-top:10px"><div class="r"><span class="mut">Antes</span><b>${lbl(c)}</b></div><div class="r"><span class="mut">Ahora</span><b style="color:var(--ok)">${lbl(hu)}</b></div></div><p class="xs mut">${esc(svc(c.sv).n)} · tu hora antigua quedará libre para otros.</p><div class="gap"><button class="btn gh grow" onclick="closeSheet()">Volver</button><button class="btn ok grow" onclick="doAdelantar('${hid}','${cid}')">Sí, adelantar</button></div>`)}
+  sheet(`<h3>¿Adelantar tu cita?</h3><div class="card sum" style="margin-top:10px"><div class="r"><span class="mut">Antes</span><b>${lbl(c)}</b></div><div class="r"><span class="mut">Ahora</span><b style="color:var(--ok)">${lbl(hu)}</b></div></div><div class="gap"><button class="btn gh grow" onclick="closeSheet()">Volver</button><button class="btn ok grow" onclick="doAdelantar('${hid}','${cid}')">Adelantar</button></div>`)}
 /* ----- perfil ----- */
 
 /* ===== instalar como app (PWA) ===== */
@@ -513,7 +544,7 @@ addEventListener('beforeinstallprompt',e=>{e.preventDefault();_ip=e;try{spButton
 addEventListener('appinstalled',()=>{_ip=null;try{localStorage.setItem('berna_inst','1')}catch(_){}try{render();toast('✓ App instalada')}catch(_){}});
 function instalarCard(){
   if(ES_APP()||!(_ip||ES_IOS))return '';
-  return `<div class="card info row"><div class="grow"><b class="sm">Instala la app</b><div class="xs mut">Ábrela desde tu pantalla de inicio, sin buscar el enlace.</div></div><button class="btn acc s" onclick="instalar()">Instalar</button></div>`;
+  return `<div class="card info row"><div class="grow"><b class="sm">Instalar la app</b></div><button class="btn acc s" onclick="instalar()">Instalar</button></div>`;
 }
 async function instalar(desdeSplash){
   if(_ip){const p=_ip;_ip=null;p.prompt();try{const r=await p.userChoice;if(r&&r.outcome==='accepted'){try{localStorage.setItem('berna_inst','1')}catch(_){}spClose()}else if(desdeSplash)spButtons()}catch(_){}try{render()}catch(_){}return}
@@ -534,21 +565,19 @@ function spButtons(){
 if(SP){if(ES_APP()){const b=document.getElementById('spb');if(b)b.remove();setTimeout(spClose,1300)}else spButtons()}
 if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 function vPerfil(){
-  const u=U(S.me);
-  const tg=(k,t,d)=>`<label class="tg"><div class="grow"><b class="sm">${t}</b><div class="xs mut">${d}</div></div><span class="sw"><input type="checkbox" ${u.ci[k]?'checked':''} onchange="setCi('${k}',this.checked)"><span></span></span></label>`;
-  return instalarCard()+`<div class="card row">${av(S.me,56)}<div class="grow"><b style="font-size:calc(17px*var(--fs))">${esc(u.n)}</b><div class="xs mut">${FB.user()&&FB.user().isAnonymous?'Entras con tu nombre desde este móvil':'✓ Cuenta guardada con Google'}</div></div></div>
-  ${FB.user()&&FB.user().isAnonymous?`<div class="card info"><b class="sm">Guarda tu cuenta con Google</b><div class="xs mut" style="margin:4px 0 10px">Así no pierdes tus citas ni tu historial si cambias de móvil. Es opcional.</div><button class="btn full" onclick="linkGoogle()">${G} Guardar con Google</button></div>`:''}
-  <div class="card"><div class="part" style="margin-top:0">TU TELÉFONO (opcional)</div><div class="xs mut" style="margin-bottom:8px">Para que el peluquero pueda avisarte por WhatsApp si hay algún cambio.</div><div class="row"><input class="in grow" id="tl" inputmode="tel" maxlength="15" placeholder="600 000 000" value="${esc(u.tel)}"><button class="btn s" onclick="savePhone()">Guardar</button></div></div>
-  <div class="sec-t">Notificaciones</div><div class="card" style="padding:4px 16px">
-  ${tg('record','Recordatorios de mis citas','El día antes, para confirmar que vas')}
-  ${tg('espera','Lista de espera','Si te apuntas a un día completo')}
-  ${tg('avisos','Avisos de la peluquería','Cierres, cambios de horario, novedades')}</div>
-  <div class="sec-t">Si queda libre una hora antes que mi cita</div>${advPick()}
-  <p class="xs mut">Si silencias algo, lo seguirás viendo dentro de la app, pero el móvil no te avisará.</p>
-  <button class="btn gh full" onclick="realPush()">${ic('bell',18)} Probar notificación del móvil</button>
-  <div class="sec-t">Tamaño de letra</div><div class="card row"><div class="grow"><b class="sm">Letra más grande</b><div class="xs mut">Para leer mejor la app</div></div><button class="btn soft s" onclick="fsSheet()"><b>Aa</b> Cambiar</button></div>
-  <div class="sec-t">Normas</div><div class="card sm">${esc(S.cfg.pol)}<div class="xs mut" style="margin-top:6px">Máximo ${S.cfg.max} citas pendientes por persona.</div></div>
-  <button class="btn full" style="background:none;color:var(--bad)" onclick="salir()">Salir de mi cuenta</button>`;
+  const u=U(S.me),an=FB.user()&&FB.user().isAnonymous;
+  const tg=(k,t)=>`<label class="tg"><div class="grow"><b class="sm">${t}</b></div><span class="sw"><input type="checkbox" ${(u.ci||{})[k]!==false?'checked':''} onchange="setCi('${k}',this.checked)"><span></span></span></label>`;
+  return instalarCard()+`<div class="card row">${av(S.me,56)}<div class="grow"><b style="font-size:calc(17px*var(--fs))">${esc(u.n)}</b><div class="xs mut">${an?'Cuenta en este móvil':'✓ Guardada con Google'}</div></div></div>
+  ${an?`<div class="card info"><b class="sm">Guarda tu cuenta</b><div class="xs mut" style="margin:2px 0 10px">Para no perder tus citas si cambias de móvil.</div><button class="btn full" onclick="linkGoogle()">${G} Guardar con Google</button></div>`:''}
+  <div class="card"><div class="part" style="margin-top:0">TELÉFONO</div><div class="row"><input class="in grow" id="tl" inputmode="tel" maxlength="15" placeholder="600 000 000" value="${esc(u.tel)}"><button class="btn s" onclick="savePhone()">Guardar</button></div></div>
+  <div class="sec-t">Avisos</div><div class="card" style="padding:4px 16px">
+  ${tg('record','Recordatorio de mis citas')}
+  ${tg('espera','Lista de espera')}
+  ${tg('avisos','Novedades de la peluquería')}</div>
+  ${advPick()}
+  <div class="card row" style="margin-top:12px"><div class="grow"><b class="sm">Tamaño de letra</b></div><button class="btn soft s" onclick="fsSheet()"><b>Aa</b></button></div>
+  ${normas()||+S.cfg.max?`<div class="sec-t">Normas</div><div class="card sm">${normas()} Máximo ${S.cfg.max} citas pendientes.</div>`:''}
+  <button class="btn full" style="background:none;color:var(--bad)" onclick="salir()">Salir</button>`;
 }
 function realPush(){
   if(!('Notification' in window)){toast('Este navegador no admite notificaciones');return}
@@ -562,17 +591,19 @@ const mon=d=>{const x=new Date(d);const w=(x.getDay()+6)%7;x.setDate(x.getDate()
 const addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
 const ADL=()=>S.citas.filter(c=>c.ev&&c.ev.t==='adelanta'&&c.ev.ts>Date.now()-30*864e5).sort((a,b)=>b.ev.ts-a.ev.ts);
 function dInfo(f){
-  const open=OPEN(dObj(f));const all=S.citas.filter(c=>c.f===f&&c.e!=='cancelada').sort((a,b)=>a.m-b.m);
+  const open=OPEN(f),all=S.citas.filter(c=>c.f===f&&c.e!=='cancelada').sort((a,b)=>a.m-b.m);
   const act=all.filter(c=>ACT.includes(c.e)||c.e==='completada');
   const inc=all.filter(c=>c.e!=='noshow').reduce((a,c)=>a+pr(c),0);
-  const occ=open?Math.min(100,Math.round(busy(f).size/SLOTS.length*100)):0;
-  return{open,all,n:act.length,inc,occ,libres:open?SLOTS.length-busy(f).size:0,lv:occ>=80?2:occ>=45?1:0};
+  const tot=UNITS(f).length,bs=busy(f),used=UNITS(f).filter(m=>bs.has(m)).length;
+  const occ=open&&tot?Math.min(100,Math.round(used/tot*100)):0;
+  const libres=open?SLOTS(f).filter(x=>fits(f,x.m,minSv(),[],true)).length:0;
+  return{open,all,n:act.length,inc,occ,libres,lv:occ>=80?2:occ>=45?1:0};
 }
 function dayList(f){
   const i=dInfo(f);
   const rows=i.all.map(c=>{const s=svc(c.sv);const st=c.e==='completada'?'<span class="badge ok">Hecha</span>':c.e==='noshow'?'<span class="badge bad">No vino</span>':c.conf?'<span class="badge ok">✓</span>':'';
-    return `<div class="drow" onclick="apSheet('${c.id}')"><span class="hh">${toH(c.m)}</span><div class="grow"><b class="sm">${esc(U(c.u).n)}</b><div class="xs mut">${s.e} ${esc(s.n)} · ${s.p} €${c.nota?' · 📝':''}</div></div>${st}</div>`}).join('');
-  return (rows||`<div class="sm mut" style="padding:8px 0">Sin citas este día.</div>`)+`<div class="row" style="border-top:1px solid var(--line);padding-top:12px;margin-top:2px"><span class="xs mut grow">${i.libres} huecos libres · ${i.inc} € previstos</span><button class="btn acc s" onclick="S.day='${f}';S.vw='dia';S.open=null;render();scrollTo(0,0)">Abrir día</button></div>`;
+    return `<div class="drow" onclick="apSheet('${c.id}')"><span class="hh">${toH(c.m)}</span><div class="grow"><b class="sm">${esc(U(c.u).n)}</b><div class="xs mut">${s.e} ${esc(s.n)} · ${pr(c)} €${c.nota?' · 📝':''}</div></div>${st}</div>`}).join('');
+  return (rows||`<div class="sm mut" style="padding:8px 0">Sin citas.</div>`)+`<div class="row" style="border-top:1px solid var(--line);padding-top:12px;margin-top:2px"><span class="xs mut grow">${i.libres} libres · ${i.inc} €</span><button class="btn acc s" onclick="S.day='${f}';S.vw='dia';S.open=null;render();scrollTo(0,0)">Abrir día</button></div>`;
 }
 function togDay(f){S.open=S.open===f?null:f;render()}
 function vAgenda(){
@@ -584,13 +615,14 @@ function vSemana(){
   const off=S.wk||0,m0=addD(mon(dObj(TODAY)),off*7),days=[...Array(7)].map((_,i)=>ymd(addD(m0,i)));
   const inf=days.map(dInfo),tc=inf.reduce((a,x)=>a+x.n,0),ti=inf.reduce((a,x)=>a+x.inc,0);
   const openN=inf.filter(x=>x.open).length||1,occ=Math.round(inf.reduce((a,x)=>a+x.occ,0)/openN);
-  const a=dObj(days[0]),b=dObj(days[6]);
-  const title=`${a.getDate()} ${a.toLocaleDateString('es-ES',{month:'short'}).replace('.','')} – ${b.getDate()} ${b.toLocaleDateString('es-ES',{month:'short'}).replace('.','')}`;
+  const a=dObj(days[0]),b=dObj(days[6]),ms=d=>d.toLocaleDateString('es-ES',{month:'short'}).replace('.','');
+  const title=`${a.getDate()} ${ms(a)} – ${b.getDate()} ${ms(b)}`;
   return `<div class="nv"><button class="ib" onclick="S.wk=(S.wk||0)-1;S.open=null;render()" aria-label="Semana anterior">${ic('back')}</button><h3>${off===0?'Esta semana':off===1?'Próxima semana':title}<div class="xs mut" style="font-weight:500">${title}</div></h3><button class="ib" onclick="S.wk=(S.wk||0)+1;S.open=null;render()" aria-label="Semana siguiente" style="transform:scaleX(-1)">${ic('back')}</button></div>
   <div class="kpis" style="grid-template-columns:repeat(3,1fr);margin-bottom:14px"><div class="kpi"><b>${tc}</b><span class="xs mut">citas</span></div><div class="kpi"><b>${ti}€</b><span class="xs mut">previsto</span></div><div class="kpi"><b>${occ}%</b><span class="xs mut">ocupada</span></div></div>`+
-  days.map((f,i)=>{const x=inf[i],o=dObj(f),isO=S.open===f,t=f===TODAY;
-    if(!x.open)return `<div class="card row" style="opacity:.55;padding:12px 16px"><div class="col" style="align-items:center;width:46px;flex:none"><small class="mut xs" style="text-transform:uppercase">${o.toLocaleDateString('es-ES',{weekday:'short'}).replace('.','')}</small><b class="serif" style="font-size:calc(22px*var(--fs));line-height:1">${o.getDate()}</b></div><span class="sm mut">Cerrado</span></div>`;
-    return `<div class="card" style="padding:0;${t?'border:2px solid var(--acc)':''}"><div class="row tap" style="padding:14px 16px;cursor:pointer" onclick="togDay('${f}')"><div class="col" style="align-items:center;width:46px;flex:none"><small class="mut xs" style="text-transform:uppercase">${o.toLocaleDateString('es-ES',{weekday:'short'}).replace('.','')}</small><b class="serif" style="font-size:calc(22px*var(--fs));line-height:1">${o.getDate()}</b></div><div class="grow"><b class="sm">${x.n} cita${x.n===1?'':'s'} · ${x.inc} €</b><div class="pbar"><i style="width:${x.occ}%"></i></div><div class="xs mut" style="margin-top:3px">${x.libres} huecos libres${t?' · hoy':''}</div></div><span class="chev ${isO?'o':''}">${ic('back').replace('M15 5l-7 7 7 7','M9 5l7 7-7 7')}</span></div>${isO?`<div style="padding:0 16px 14px">${dayList(f)}</div>`:''}</div>`}).join('');
+  days.map((f,i)=>{const x=inf[i],o=dObj(f),isO=S.open===f,t=f===TODAY,cz=cerrado(f);
+    const dl=`<div class="col" style="align-items:center;width:46px;flex:none"><small class="mut xs" style="text-transform:uppercase">${o.toLocaleDateString('es-ES',{weekday:'short'}).replace('.','')}</small><b class="serif" style="font-size:calc(22px*var(--fs));line-height:1">${o.getDate()}</b></div>`;
+    if(!x.open)return `<div class="card row" style="opacity:.55;padding:12px 16px">${dl}<span class="sm mut grow">${cz?'🏖 '+esc(cz.t||'Cerrado'):'Cerrado'}</span></div>`;
+    return `<div class="card" style="padding:0;${t?'border:2px solid var(--acc)':''}"><div class="row tap" style="padding:14px 16px;cursor:pointer" onclick="togDay('${f}')">${dl}<div class="grow"><b class="sm">${x.n} cita${x.n===1?'':'s'} · ${x.inc} €</b><div class="pbar"><i style="width:${x.occ}%"></i></div><div class="xs mut" style="margin-top:3px">${x.libres} libres${t?' · hoy':''}</div></div><span class="chev ${isO?'o':''}">${ic('back').replace('M15 5l-7 7 7 7','M9 5l7 7-7 7')}</span></div>${isO?`<div style="padding:0 16px 14px">${dayList(f)}</div>`:''}</div>`}).join('');
 }
 function vMes(){
   const off=S.mo||0,t0=dObj(TODAY),first=new Date(t0.getFullYear(),t0.getMonth()+off,1,12);
@@ -599,60 +631,57 @@ function vMes(){
   while(cells.length>35&&dObj(cells[35]).getMonth()!==mm)cells.length=35;
   const title=cap(first.toLocaleDateString('es-ES',{month:'long',year:'numeric'}));
   const mc=S.citas.filter(c=>c.f.slice(0,7)===ymd(first).slice(0,7)&&ACT.concat('completada').includes(c.e)).length;
-  let h=`<div class="nv"><button class="ib" onclick="S.mo=(S.mo||0)-1;S.open=null;render()" aria-label="Mes anterior">${ic('back')}</button><h3>${title}<div class="xs mut" style="font-weight:500">${mc} cita${mc===1?'':'s'} este mes</div></h3><button class="ib" onclick="S.mo=(S.mo||0)+1;S.open=null;render()" aria-label="Mes siguiente" style="transform:scaleX(-1)">${ic('back')}</button></div>
+  let h=`<div class="nv"><button class="ib" onclick="S.mo=(S.mo||0)-1;S.open=null;render()" aria-label="Mes anterior">${ic('back')}</button><h3>${title}<div class="xs mut" style="font-weight:500">${mc} cita${mc===1?'':'s'}</div></h3><button class="ib" onclick="S.mo=(S.mo||0)+1;S.open=null;render()" aria-label="Mes siguiente" style="transform:scaleX(-1)">${ic('back')}</button></div>
   <div class="mgrid">${['L','M','X','J','V','S','D'].map(d=>`<div class="wd">${d}</div>`).join('')}`;
   h+=cells.map(f=>{const o=dObj(f),x=dInfo(f),inM=o.getMonth()===mm;
-    if(!x.open)return `<div class="mc off ${inM?'':'out'}"><span>${o.getDate()}</span></div>`;
-    return `<button class="mc ${inM?'':'out'} ${f===TODAY?'today':''} ${S.open===f?'sel':''}" onclick="togDay('${f}')"><span>${o.getDate()}</span>${x.n?`<small class="lv${x.lv}">${x.n}</small>`:'<small style="opacity:.0">·</small>'}</button>`}).join('')+`</div>
-  <div class="xs mut" style="margin:10px 2px"><span class="badge ok">pocas</span> <span class="badge warn">varias</span> <span class="badge bad">casi llena</span> &nbsp;Toca un día para ver sus citas.</div>`;
-  if(S.open&&cells.includes(S.open)&&dInfo(S.open).open)h+=`<div class="card"><b style="font-size:calc(16px*var(--fs))">${fmtC(S.open)}</b><div style="margin-top:6px">${dayList(S.open)}</div></div>`;
+    if(!x.open)return `<div class="mc off ${inM?'':'out'}"><span>${o.getDate()}</span>${cerrado(f)?'<small>🏖</small>':''}</div>`;
+    return `<button class="mc ${inM?'':'out'} ${f===TODAY?'today':''} ${S.open===f?'sel':''}" onclick="togDay('${f}')"><span>${o.getDate()}</span>${x.n?`<small class="lv${x.lv}">${x.n}</small>`:'<small style="opacity:0">·</small>'}</button>`}).join('')+`</div>`;
+  if(S.open&&cells.includes(S.open)&&dInfo(S.open).open)h+=`<div class="card" style="margin-top:12px"><b style="font-size:calc(16px*var(--fs))">${fmtC(S.open)}</b><div style="margin-top:6px">${dayList(S.open)}</div></div>`;
   return h;
 }
-
 function vAgendaDia(){
-  const f=S.day;
+  const f=S.day,cz=cerrado(f);
   const day=S.citas.filter(c=>c.f===f&&c.e!=='cancelada');
-  const act=day.filter(c=>ACT.includes(c.e));
-  const income=act.reduce((a,c)=>a+pr(c),0);
-  const libres=SLOTS.length-busy(f).size;
-  const chips=D.map(d=>{const o=dObj(d),n=S.citas.filter(c=>c.f===d&&ACT.includes(c.e)).length;return `<button class="dc ${d===f?'on':''}" onclick="S.day='${d}';render()"><small>${o.toLocaleDateString('es-ES',{weekday:'short'}).replace('.','')}</small><b>${o.getDate()}</b><span class="xs" style="opacity:.7">${n}</span></button>`}).join('');
-  let h=`<div class="days">${chips}</div><h3 style="margin:10px 0 8px">${fmtC(f)} <span class="mut sm">· ${rel(f)}</span></h3>
-  <div class="kpis" style="grid-template-columns:repeat(3,1fr);margin-bottom:16px"><div class="kpi"><b>${act.length}</b><span class="xs mut">citas</span></div><div class="kpi"><b>${income}€</b><span class="xs mut">previsto</span></div><div class="kpi"><b>${libres}</b><span class="xs mut">huecos libres</span></div></div>`;
-  BL.forEach(([a,b],bi)=>{
-    const rows=(b-a)/30;let x=`<div class="tl" style="height:${rows*58}px">`;
-    for(let i=0;i<rows;i++){x+=`<div class="gl" style="top:${i*58}px"></div><div class="lb" style="top:${i*58}px">${toH(a+i*30)}</div>`}
-    const bs=busy(f);
-    for(let m=a;m<b;m+=30){if(!bs.has(m))x+=`<button class="fs" style="top:${(m-a)/30*58}px;height:58px" onclick="freeSheet('${f}',${m})">+ Libre</button>`}
-    blocks(f).filter(k=>k.m>=a&&k.m<b).forEach(k=>x+=`<button class="bk" style="top:${(k.m-a)/30*58+3}px;height:52px" onclick="unblock('${f}',${k.m})">🚫 Bloqueado · tocar para liberar</button>`);
-    day.filter(c=>c.m>=a&&c.m<b).forEach(c=>{const s=svc(c.sv),i=S.sv.indexOf(s);x+=`<button class="ap c${i%5} ${c.e==='ofrecida'?'of':''} ${c.e==='completada'?'done':''} ${c.e==='noshow'?'ns':''}" style="top:${(c.m-a)/30*58+3}px;height:${steps(dur(c))*58-6}px" onclick="apSheet('${c.id}')"><b>${toH(c.m)} · ${esc(U(c.u).n)} ${c.conf?'✓':''}</b><span>${s.e} ${esc(s.n)} · ${s.p} € ${c.e==='ofrecida'?'· 🔁 en el tablón':''}${c.e==='completada'?'· hecha':''}${c.nota?' · 📝':''}</span></button>`});
-    h+=x+`</div>`+(bi===0?`<div class="brk">— descanso 14:00 – 16:30 —</div>`:'');
+  const act=day.filter(c=>ACT.includes(c.e)||c.e==='completada');
+  const income=day.filter(c=>c.e!=='noshow').reduce((a,c)=>a+pr(c),0);
+  const chips=D.map(d=>{const o=dObj(d),n=S.citas.filter(c=>c.f===d&&ACT.includes(c.e)).length;return `<button class="dc ${d===f?'on':''}" onclick="S.day='${d}';render()"><small>${o.toLocaleDateString('es-ES',{weekday:'short'}).replace('.','')}</small><b>${o.getDate()}</b><span class="xs" style="opacity:.7">${n||''}</span></button>`}).join('');
+  let h=`<div class="days">${chips}</div><div class="row" style="margin:10px 0 8px"><h3 class="grow" style="margin:0">${fmtC(f)} <span class="mut sm">· ${rel(f)}</span></h3><button class="btn gh s" onclick="pickDay()">${ic('cal',16)}</button></div>`;
+  if(!OPEN(f))return h+`<div class="card" style="text-align:center"><b>${cz?'🏖 '+esc(cz.t||'Cerrado'):'Cerrado'}</b>${cz?`<div class="gap" style="justify-content:center"><button class="btn gh s" onclick="go('aj_hor')">Ver cierres</button></div>`:''}</div>`;
+  h+=`<div class="kpis" style="grid-template-columns:repeat(3,1fr);margin-bottom:16px"><div class="kpi"><b>${act.length}</b><span class="xs mut">citas</span></div><div class="kpi"><b>${income}€</b><span class="xs mut">previsto</span></div><div class="kpi"><b>${dInfo(f).libres}</b><span class="xs mut">libres</span></div></div>`;
+  const RH=30,bs=busy(f),bl=BL(f),P=paso();
+  bl.forEach(([a,b],bi)=>{
+    const rows=(b-a)/UN,y=m=>(m-a)/UN*RH;let x=`<div class="tl" style="height:${rows*RH}px">`;
+    for(let m=a;m<b;m+=UN){x+=`<div class="gl" style="top:${y(m)}px;${m%60?'border-top-style:dotted;opacity:.6':''}"></div>${m%30===0?`<div class="lb" style="top:${y(m)}px">${toH(m)}</div>`:''}`}
+    for(let m=a;m<b;m+=P){const e=Math.min(m+P,b);let k=m;while(k<e){if(bs.has(k)){k+=UN;continue}let j=k;while(j<e&&!bs.has(j))j+=UN;x+=`<button class="fs" style="top:${y(k)}px;height:${y(j)-y(k)}px" onclick="freeSheet('${f}',${k},${j})">${j-k>=P?'+ Libre':'+'}</button>`;k=j}}
+    blocks(f).filter(k=>k.m>=a&&k.m<b).forEach(k=>x+=`<button class="bk" style="top:${y(k.m)+1}px;height:${RH-2}px" onclick="unblock('${f}',${k.m})">🚫 Bloqueado</button>`);
+    day.filter(c=>c.m>=a&&c.m<b).forEach(c=>{const s=svc(c.sv),i=S.sv.indexOf(s);x+=`<button class="ap c${(i<0?0:i)%5} ${c.e==='completada'?'done':''} ${c.e==='noshow'?'ns':''}" style="top:${y(c.m)+2}px;height:${Math.max(RH-4,steps(dur(c))*RH-4)}px" onclick="apSheet('${c.id}')"><b>${toH(c.m)} · ${esc(U(c.u).n)} ${c.conf?'✓':''}</b><span>${s.e} ${esc(s.n)}${c.nota?' · 📝':''}</span></button>`});
+    h+=x+`</div>`+(bi<bl.length-1?`<div class="brk">descanso ${toH(b)} – ${toH(bl[bi+1][0])}</div>`:'');
   });
-  h+=`<p class="xs mut" style="margin-top:14px">✓ = el cliente ha confirmado que viene. Las citas se marcan solas como atendidas al terminar; toca una solo si el cliente no vino.</p>`;
+  h+=`<button class="btn gh full" style="margin-top:16px" onclick="cerrarDia('${f}')">🏖 Cerrar este día</button>`;
   return h;
 }
-function wa(u,txt){if(!U(u).tel){toast('Este cliente no ha dado su teléfono');return}window.open(`https://wa.me/34${U(u).tel}?text=${encodeURIComponent(txt)}`)}
+function wa(u,txt){const t=U(u).tel;if(!t){toast('Sin teléfono');return}window.open(`https://wa.me/${t.length>9?t:'34'+t}?text=${encodeURIComponent(txt)}`)}
 function apSheet(id){
   const c=cita(id),s=svc(c.sv),u=U(c.u);
-  const rec=`Hola ${first(c.u)}, te recuerdo tu cita en ${S.cfg.name} el ${fmtL(c.f)} a las ${toH(c.m)} (${s.n}). ¡Te esperamos!`;
-  sheet(`<div class="row">${av(c.u,48)}<div class="grow"><h3 style="margin:0">${esc(u.n)}</h3><div class="xs mut">${s.e} ${esc(s.n)} · ${lbl(c)} · ${s.p} €</div></div></div>
-  <div class="gap">${c.conf?'<span class="badge ok">Confirmó que viene</span>':'<span class="badge warn">Sin confirmar</span>'}${u.ns?`<span class="badge bad">${u.ns} ausencia(s)</span>`:''}${c.e==='ofrecida'?'<span class="badge">En el tablón</span>':''}</div>
-  ${c.nota?`<div class="card sm" style="margin-top:12px">📝 <b>Nota del cliente:</b> ${esc(c.nota)}</div>`:''}
-  ${S.notas[c.u]?`<div class="card sm" style="margin-top:8px;background:var(--warn2)">🔒 <b>Tus notas:</b> ${esc(S.notas[c.u])}</div>`:''}
-  <div class="gap"><button class="btn gh grow" onclick="wa('${c.u}',${esc(JSON.stringify(rec))})">${ic('wa',18)} Recordar</button><button class="btn gh grow" onclick="location.href='tel:${u.tel}'">${ic('phone',18)} Llamar</button></div>
-  ${ACT.includes(c.e)?`<div class="gap"><button class="btn gh grow" onclick="adminCancel('${id}')">Cancelar cita</button><button class="btn gh grow" style="color:var(--bad)" onclick="noshow('${id}')">No vino</button></div>
-  <div class="xs mut" style="margin-top:8px">Al terminar la hora, la cita se marca sola como atendida.</div>`:''}
-  ${c.e==='completada'?`<div class="card sm info" style="margin-top:12px">✓ ${c.autoDone?'Se marcó sola como atendida al terminar la hora.':'Atendida.'}</div><button class="btn gh full" style="color:var(--bad)" onclick="noshow('${id}')">No vino (anotar ausencia)</button>`:''}
-  <button class="btn full" style="margin-top:8px" onclick="closeSheet();go('cli',{u:'${c.u}'})">Ver ficha del cliente ›</button>`);
+  sheet(`<div class="row">${av(c.u,48)}<div class="grow"><h3 style="margin:0">${esc(u.n)}</h3><div class="xs mut">${s.e} ${esc(s.n)} · ${lbl(c)} · ${pr(c)} €</div></div></div>
+  <div class="gap">${c.conf?'<span class="badge ok">Confirmada</span>':'<span class="badge warn">Sin confirmar</span>'}${u.ns?`<span class="badge bad">${u.ns} falta(s)</span>`:''}${c.man?'<span class="badge n">Apuntada por ti</span>':''}</div>
+  ${c.nota?`<div class="card sm" style="margin-top:12px">📝 ${esc(c.nota)}</div>`:''}
+  ${S.notas[c.u]?`<div class="card sm" style="margin-top:8px;background:var(--warn2)">🔒 ${esc(S.notas[c.u])}</div>`:''}
+  <div class="gap">${u.tel?`<button class="btn gh grow" onclick="sendRec('${c.id}')">${ic('wa',18)} Recordar</button><button class="btn gh grow" onclick="location.href='tel:${u.tel}'">${ic('phone',18)} Llamar</button>`:'<span class="xs mut">Sin teléfono</span>'}</div>
+  ${ACT.includes(c.e)?`<div class="gap"><button class="btn gh grow" onclick="adminCancel('${id}')">Cancelar</button><button class="btn gh grow" style="color:var(--bad)" onclick="noshow('${id}')">No vino</button></div>`:''}
+  ${c.e==='completada'?`<button class="btn gh full" style="margin-top:8px;color:var(--bad)" onclick="noshow('${id}')">No vino</button>`:''}
+  <button class="btn full" style="margin-top:8px" onclick="closeSheet();go('cli',{u:'${c.u}'})">Ficha del cliente</button>`);
 }
-function adminCancel(id){const c=cita(id);sheet(`<h3>¿Cancelar la cita?</h3><p class="sm">${esc(U(c.u).n)} · ${lbl(c)}</p><textarea id="mot" placeholder="Motivo para el cliente (opcional)"></textarea><div class="gap"><button class="btn gh grow" onclick="closeSheet()">Volver</button><button class="btn bad grow" onclick="doAdminCancel('${id}')">Cancelar cita</button></div>`)}
-function freeSheet(f,m){
-  sheet(`<h3>${toH(m)} · ${fmt(f)}</h3><p class="mut sm">Hueco libre</p>
-  <button class="btn gh full" onclick="blockSlot('${f}',${m})">🚫 Bloquear este hueco</button>
-  <div class="sec-t">O apuntar una cita (cliente por teléfono)</div>
-  <select class="in" id="mu"><option value="">— Cliente nuevo —</option>${Object.keys(S.users).sort((a,b)=>U(a).n.localeCompare(U(b).n)).map(u=>`<option value="${u}">${esc(U(u).n)}</option>`).join('')}</select>
-  <input class="in" id="mn" placeholder="Nombre (si es nuevo)" style="margin-top:8px"><input class="in" id="mt" placeholder="Teléfono (si es nuevo)" inputmode="tel" style="margin-top:8px">
-  <select class="in" id="ms" style="margin-top:8px">${S.sv.map(s=>`<option value="${s.id}">${s.e} ${esc(s.n)} · ${s.m} min</option>`).join('')}</select>
-  <button class="btn acc full" style="margin-top:12px" onclick="manual('${f}',${m})">Guardar cita</button>`);
+function adminCancel(id){const c=cita(id);sheet(`<h3>¿Cancelar la cita?</h3><p class="sm">${esc(U(c.u).n)} · ${lbl(c)}</p><textarea id="mot" placeholder="Motivo (opcional)"></textarea><div class="gap"><button class="btn gh grow" onclick="closeSheet()">Volver</button><button class="btn bad grow" onclick="doAdminCancel('${id}')">Cancelar cita</button></div>`)}
+function freeSheet(f,m,e){
+  e=e||m+paso();
+  sheet(`<h3>${toH(m)} · ${fmt(f)}</h3>
+  <div class="part">APUNTAR CITA</div>
+  <select class="in" id="mu" onchange="$('#mnw').style.display=this.value?'none':'block'"><option value="">Cliente nuevo</option>${Object.keys(S.users).sort((a,b)=>U(a).n.localeCompare(U(b).n)).map(u=>`<option value="${u}">${esc(U(u).n)}</option>`).join('')}</select>
+  <div id="mnw"><input class="in" id="mn" placeholder="Nombre" style="margin-top:8px"><input class="in" id="mt" placeholder="Teléfono" inputmode="tel" style="margin-top:8px"></div>
+  <select class="in" id="ms" style="margin-top:8px">${S.sv.filter(s=>!s.del).map(s=>`<option value="${s.id}">${s.e} ${esc(s.n)} · ${s.m} min</option>`).join('')}</select>
+  <button class="btn acc full" style="margin-top:12px" onclick="manual('${f}',${m})">Guardar cita</button>
+  <button class="btn gh full" style="margin-top:8px" onclick="blockSlot('${f}',${m},${e})">🚫 Bloquear ${toH(m)}–${toH(e)}</button>`);
 }
 function stats(u){const cs=S.citas.filter(c=>c.u===u);const dn=cs.filter(c=>c.e==='completada');return{vis:dn.length,gasto:dn.reduce((a,c)=>a+pr(c),0),last:dn.sort(cmp).pop(),next:cs.filter(fut).sort(cmp)[0]}}
 function vClientes(){
@@ -677,46 +706,53 @@ function vResumen(){
   const w=D.filter(f=>dd(f)<7);
   const wc=S.citas.filter(c=>w.includes(c.f)&&ACT.includes(c.e));
   const ing=wc.reduce((a,c)=>a+pr(c),0);
-  const occ=Math.round(w.reduce((a,f)=>a+busy(f).size,0)/(w.length*SLOTS.length)*100);
+  const tot=w.reduce((a,f)=>a+UNITS(f).length,0),occ=tot?Math.round(w.reduce((a,f)=>{const b=busy(f);return a+UNITS(f).filter(m=>b.has(m)).length},0)/tot*100):0;
   const all=S.citas.filter(c=>c.e!=='cancelada');
-  const hrs=[10,11,12,13,16,17,18,19].map(h=>({h,n:all.filter(c=>Math.floor(c.m/60)===h).length}));const mx=Math.max(1,...hrs.map(x=>x.n));
-  const sc=S.sv.map(s=>({s,n:all.filter(c=>c.sv===s.id).length})).sort((a,b)=>b.n-a.n);const smx=Math.max(1,...sc.map(x=>x.n));
+  const hh=[...new Set(all.map(c=>Math.floor(c.m/60)))].sort((a,b)=>a-b);
+  const hrs=(hh.length?hh:[10,11,12,13,17,18,19]).map(h=>({h,n:all.filter(c=>Math.floor(c.m/60)===h).length}));const mx=Math.max(1,...hrs.map(x=>x.n));
+  const sc=S.sv.filter(s=>!s.del).map(s=>({s,n:all.filter(c=>c.sv===s.id).length})).sort((a,b)=>b.n-a.n);const smx=Math.max(1,...sc.map(x=>x.n));
+  const mes=ymd(new Date()).slice(0,7),mi=all.filter(c=>c.f.slice(0,7)===mes&&c.e==='completada').reduce((a,c)=>a+pr(c),0);
   const ns=all.filter(c=>c.e==='noshow').length;
   const miss=Object.keys(S.users).filter(u=>{const s=stats(u);return s.last&&!s.next&&dd(s.last.f)<-30});
   return `<div class="sec-t" style="margin-top:6px">Próximos 7 días</div>
-  <div class="kpis"><div class="kpi"><b>${wc.length}</b><span class="xs mut">citas reservadas</span></div><div class="kpi"><b>${ing} €</b><span class="xs mut">ingresos previstos</span></div><div class="kpi"><b>${occ}%</b><span class="xs mut">agenda ocupada</span><div class="pbar"><i style="width:${occ}%"></i></div></div><div class="kpi"><b><span class="stars">★</span>${rating()}</b><span class="xs mut">${S.resenas.length} opiniones</span></div></div>
+  <div class="kpis"><div class="kpi"><b>${wc.length}</b><span class="xs mut">citas</span></div><div class="kpi"><b>${ing} €</b><span class="xs mut">previsto</span></div><div class="kpi"><b>${occ}%</b><span class="xs mut">ocupado</span><div class="pbar"><i style="width:${occ}%"></i></div></div><div class="kpi"><b><span class="stars">★</span>${rating()}</b><span class="xs mut">${S.resenas.length} opiniones</span></div></div>
+  <div class="kpis" style="margin-top:10px"><div class="kpi"><b>${mi} €</b><span class="xs mut">este mes</span></div><div class="kpi"><b style="color:${ns?'var(--bad)':'inherit'}">${ns}</b><span class="xs mut">no vinieron</span></div></div>
   <div class="sec-t">Horas más pedidas</div><div class="card"><div class="bars">${hrs.map(x=>`<div><i style="height:${x.n/mx*100}%"></i><small>${x.h}h</small></div>`).join('')}</div></div>
   <div class="sec-t">Servicios</div><div class="card">${sc.map(x=>`<div style="margin-bottom:10px"><div class="row sm"><span class="grow">${x.s.e} ${esc(x.s.n)}</span><b>${x.n}</b></div><div class="pbar"><i style="width:${x.n/smx*100}%"></i></div></div>`).join('')}</div>
-  <div class="kpis"><div class="kpi"><b style="color:var(--bad)">${ns}</b><span class="xs mut">ausencias sin avisar</span></div><div class="kpi"><b>${S.espera.length}</b><span class="xs mut">en lista de espera</span></div></div>
-  <div class="sec-t">Te echan de menos (más de 30 días sin venir)</div>${miss.length?miss.map(u=>`<div class="card row">${av(u,36)}<div class="grow"><b class="sm">${esc(U(u).n)}</b><div class="xs mut">Última visita ${rel(stats(u).last.f)}</div></div><button class="btn soft s" onclick="wa('${u}','Hola ${esc(first(u))}, ¡hace tiempo que no te vemos por ${esc(S.cfg.name)}! ¿Te reservo cita?')">${ic('wa',16)} Escribir</button></div>`).join(''):'<div class="card sm mut">Nadie por ahora 👍</div>'}
-  <div class="sec-t">Citas adelantadas (últimos 30 días)</div>${ADL().length?ADL().map(c=>`<div class="card sm">⏰ ${esc(nm(c))}: ${esc(c.ev.o)} → ${lbl(c)}</div>`).join(''):'<div class="card sm mut">Aún nadie ha adelantado su cita. Cuando alguien anula, la app avisa a los clientes con cita posterior que lo tengan activado.</div>'}
-  <div class="sec-t">Últimas opiniones</div>${S.resenas.slice(0,3).map(r=>`<div class="card sm"><span class="stars">${'★'.repeat(r.s)}</span> <b>${esc(r.n)}</b><div>${esc(r.t)}</div></div>`).join('')}`;
+  <div class="sec-t">Hace más de un mes que no vienen</div>${miss.length?miss.map(u=>`<div class="card row">${av(u,36)}<div class="grow"><b class="sm">${esc(U(u).n)}</b><div class="xs mut">${rel(stats(u).last.f)}</div></div>${U(u).tel?`<button class="btn soft s" onclick="wa('${u}','Hola ${esc(first(u))}, ¡hace tiempo que no te vemos por ${esc(S.cfg.name)}! Reserva aquí: ${appUrl()}')">${ic('wa',16)}</button>`:''}</div>`).join(''):'<div class="card sm mut">Nadie 👍</div>'}
+  <div class="sec-t">Últimas opiniones</div>${S.resenas.slice(0,3).map(r=>`<div class="card sm"><span class="stars">${'★'.repeat(r.s)}</span> <b>${esc(r.n)}</b><div>${esc(r.t)}</div></div>`).join('')||'<div class="card sm mut">Aún no hay.</div>'}`;
 }
 function vAjustes(){
-  return `<div class="sec-t" style="margin-top:6px">Peluquería</div><div class="card">
-  <div class="part" style="margin-top:0">NOMBRE</div><input class="in" id="cn" value="${esc(S.cfg.name)}">
-  <div class="part">DIRECCIÓN</div><input class="in" id="cd" value="${esc(S.cfg.dir)}">
-  <div class="part">TELÉFONO</div><input class="in" id="ct" inputmode="tel" value="${esc(S.cfg.tel)}">
-  <div class="part">MÁXIMO DE CITAS PENDIENTES POR CLIENTE</div><input class="in" id="cm" type="number" min="1" max="5" value="${S.cfg.max}">
-  <div class="part">POLÍTICA DE ANULACIÓN</div><textarea id="cp">${esc(S.cfg.pol)}</textarea>
-  <button class="btn acc full" style="margin-top:12px" onclick="saveCfg()">Guardar</button></div>
-  <div class="sec-t">Servicios y precios</div><div class="card" style="padding:4px 16px">${S.sv.map((s,i)=>`<div class="lr"><span style="font-size:calc(22px*var(--fs))">${s.e}</span><div class="grow"><b class="sm">${esc(s.n)}</b><div class="row" style="gap:6px;margin-top:6px"><input class="in" style="padding:8px;width:80px" type="number" value="${s.p}" onchange="saveSv(${i},'p',Math.max(0,+this.value||0))"><span class="xs mut">€</span><input class="in" style="padding:8px;width:80px" type="number" step="15" value="${s.m}" onchange="saveSv(${i},'m',Math.max(15,Math.round((+this.value||30)/15)*15))"><span class="xs mut">min</span></div></div></div>`).join('')}</div>
-  <div class="sec-t">Horario</div><div class="card sm">Martes a sábado · 10:00–14:00 y 16:30–20:00<div class="xs mut" style="margin-top:4px">Para vacaciones o días sueltos, bloquea los huecos en la agenda.</div></div>
+  const it=(v,i,t,d)=>`<div class="lr" style="cursor:pointer" onclick="go('${v}')"><div class="ib" style="box-shadow:none;background:var(--acc2);color:var(--acc)">${ic(i,20)}</div><div class="grow"><b class="sm">${t}</b><div class="xs mut">${d}</div></div><span class="mut">›</span></div>`;
+  const nv=S.sv.filter(s=>!s.del).length,nc=(S.cfg.cerr||[]).filter(c=>c.b>=TODAY).length;
+  return instalarCard()+`<div class="card" style="padding:4px 16px">
+  ${it('aj_neg','store','Mi peluquería',esc(S.cfg.name))}
+  ${it('aj_hor','clock','Horario y cierres',esc(horTxt())+(nc?` · ${nc} cierre(s)`:''))}
+  ${it('aj_sv','scis','Servicios y precios',`${nv} servicio${nv===1?'':'s'}`)}
+  ${it('aj_res','rules','Normas de reserva',`Hasta ${S.cfg.dias} días · ${+S.cfg.ant?toMin(S.cfg.ant)+' de antelación':'sin antelación mínima'}`)}
+  ${it('gal','img','Galería',`${(S.gal||[]).length} fotos`)}
+  ${it('aj_qr','qr','Cartel y enlace','QR para imprimir y compartir')}
+  </div>
   <button class="btn full" style="background:none;color:var(--bad);margin-top:8px" onclick="adminSalir()">Cerrar sesión</button>`;
 }
-
 /* ================= datos: agenda ================= */
-function busy(f,ex=[]){const s=new Set((S.occ[f]||new Map()).keys());ex.forEach(id=>{const c=cita(id);if(c&&c.f===f)for(let k=0;k<steps(dur(c));k++)s.delete(c.m+30*k)});return s}
-function fits(f,m,min,ex=[]){if(f===TODAY&&m<=nowMin())return false;const b=BL.find(([a,z])=>m>=a&&m<z);if(!b)return false;const bs=busy(f,ex);for(let k=0;k<steps(min);k++){const mm=m+30*k;if(mm>=b[1]||bs.has(mm))return false}return true}
-const freeSlots=(f,min,ex=[])=>SLOTS.filter(s=>fits(f,s.m,min,ex));
+function busy(f,ex=[]){const s=new Set((S.occ[f]||new Map()).keys());ex.forEach(id=>{const c=cita(id);if(c&&c.f===f)for(let k=0;k<steps(dur(c));k++)s.delete(c.m+UN*k)});return s}
+/* ¿cabe un servicio de "min" minutos empezando a la hora m? (adm=true: el peluquero no tiene límite de antelación) */
+function fits(f,m,min,ex=[],adm=isA()){
+  if(!OPEN(f)||dd(f)<0)return false;
+  {const t=new Date(dObj(f));t.setHours(0,m,0,0);if(t.getTime()-Date.now()<=(adm?0:(+S.cfg.ant||0)*6e4))return false}
+  const b=BL(f).find(([a,z])=>m>=a&&m<z);if(!b)return false;const bs=busy(f,ex);
+  for(let k=0;k<steps(min);k++){const mm=m+UN*k;if(mm>=b[1]||bs.has(mm))return false}return true}
+const freeSlots=(f,min,ex=[])=>SLOTS(f).filter(s=>fits(f,s.m,min,ex));
+const minSv=()=>Math.min(...(SVV().length?SVV():S.sv).map(s=>s.m),60);
 const EX=()=>S.bk.rep?[S.bk.rep]:[];
 const blocks=f=>[...(S.occ[f]||[])].filter(([m,d])=>d.t==='bloq').map(([m])=>({f,m}));
 const slotId=(f,m)=>f+'_'+m;
-const slotsOf=c=>[...Array(steps(dur(c)))].map((_,k)=>slotId(c.f,c.m+30*k));
+const slotsOf=c=>[...Array(steps(dur(c)))].map((_,k)=>slotId(c.f,c.m+UN*k));
 function diffSlots(b,cid,of,om,nf,nm_,d){
   const O=new Map(),N=new Map();
-  if(of)for(let k=0;k<steps(d);k++)O.set(slotId(of,om+30*k),om+30*k);
-  for(let k=0;k<steps(d);k++)N.set(slotId(nf,nm_+30*k),nm_+30*k);
+  if(of)for(let k=0;k<steps(d);k++)O.set(slotId(of,om+UN*k),om+UN*k);
+  for(let k=0;k<steps(d);k++)N.set(slotId(nf,nm_+UN*k),nm_+UN*k);
   O.forEach((m,id)=>{if(!N.has(id))b.del('ocupadas',id)});
   N.forEach((m,id)=>{if(!O.has(id))b.set('ocupadas',id,{f:nf,m,cid,t:'cita'})});
 }
@@ -748,13 +784,13 @@ function NL(){
     return out.sort((a,b)=>b.ts-a.ts);
   }
   const ci=U(S.me).ci||{};const on=k=>ci[k]!==false;
-  S.citas.filter(isRem).forEach(c=>on('record')&&out.push({id:'rem:'+c.id,t:`🔔 Recordatorio: ${rel(c.f)} a las ${toH(c.m)} tienes ${(svc(c.sv)||{n:'tu cita'}).n.toLowerCase()}. ¿Vienes? Toca para responder`,go:{v:'cita',p:{id:c.id}}}));
-  if(ci.adelantar)advHuecos(S.me).forEach(hu=>out.push({id:'hu:'+hu.id+':'+hu.ts,t:`⏰ Ha quedado libre el ${lbl(hu)}, antes que tu cita. ¿Quieres adelantarla?`,go:{v:'hueco',p:{id:hu.id}}}));
-  if(on('espera'))S.espera.forEach(w=>{const hu=S.huecos.find(h=>h.f===w.f&&h.by!==S.me&&hFree(h)&&fits(w.f,h.m,(svc(w.sv)||{m:30}).m));if(hu)out.push({id:'es:'+w.id+':'+hu.id+':'+hu.ts,t:`¡Se ha liberado un hueco el ${fmt(w.f)}! Resérvalo antes que nadie`,go:{v:'book2',p:{f:w.f,sv:w.sv}}})});
+  S.citas.filter(isRem).forEach(c=>on('record')&&out.push({id:'rem:'+c.id,t:`🔔 ${cap(rel(c.f))} a las ${toH(c.m)}: ${svc(c.sv).n}. ¿Vienes?`,go:{v:'cita',p:{id:c.id}}}));
+  if(ci.adelantar)advHuecos(S.me).forEach(hu=>out.push({id:'hu:'+hu.id+':'+hu.ts,t:`⏰ Libre el ${lbl(hu)}. ¿Adelantas tu cita?`,go:{v:'hueco',p:{id:hu.id}}}));
+  if(on('espera'))S.espera.forEach(w=>{const hu=S.huecos.find(h=>h.f===w.f&&h.by!==S.me&&hFree(h)&&fits(w.f,h.m,(svc(w.sv)||{m:30}).m));if(hu)out.push({id:'es:'+w.id+':'+hu.id+':'+hu.ts,t:`Hueco libre el ${fmt(w.f)}`,go:{v:'book2',p:{f:w.f,sv:w.sv}}})});
   if(on('avisos')){
-    S.citas.filter(c=>c.e==='completada'&&!c.rated&&dd(c.f)>=-14).forEach(c=>out.push({id:'val:'+c.id,t:`¿Qué tal tu ${(svc(c.sv)||{n:'visita'}).n.toLowerCase()}? Valora tu visita ⭐`,go:{v:'citas',ct:'hist'}}));
-    S.citas.filter(c=>c.e==='cancelada'&&c.by==='admin'&&dd(c.f)>=-7).forEach(c=>out.push({id:'ac:'+c.id,t:`La peluquería ha cancelado tu cita del ${lbl(c)}${c.motivo?': '+c.motivo:''}`,go:{v:'book'}}));
-    S.citas.filter(c=>c.e==='noshow'&&dd(c.f)>=-7).forEach(c=>out.push({id:'ns:'+c.id,t:`No viniste a tu cita del ${lbl(c)}. Si no puedes venir, anúlala para dejar el hueco a otros.`}));
+    S.citas.filter(c=>c.e==='completada'&&!c.rated&&dd(c.f)>=-14).forEach(c=>out.push({id:'val:'+c.id,t:`⭐ ¿Qué tal tu ${svc(c.sv).n.toLowerCase()}?`,go:{v:'citas',ct:'hist'}}));
+    S.citas.filter(c=>c.e==='cancelada'&&c.by==='admin'&&dd(c.f)>=-7).forEach(c=>out.push({id:'ac:'+c.id,t:`Cita del ${lbl(c)} cancelada${c.motivo?': '+c.motivo:''}`,go:{v:'book'}}));
+    S.citas.filter(c=>c.e==='noshow'&&dd(c.f)>=-7).forEach(c=>out.push({id:'ns:'+c.id,t:`No viniste a tu cita del ${lbl(c)}`}));
     if(anVis())out.push({id:'an:'+S.anuncio.id,t:'📣 '+S.anuncio.t,go:{v:'home'}});
   }
   return out;
@@ -775,7 +811,7 @@ function bell(){
 function openN(i){const n=S._nl[i];markRead([n.id]);closeSheet();if(n.go){if(n.go.ct)S.ct=n.go.ct;navTo(n.go)}else render()}
 
 /* ================= pantalla ================= */
-function vLoad(){return `<div class="login"><aside class="lpane"><img src="img/logo.png" alt="Berna Díaz Peluquería"></aside><section class="lform"><h1>${esc(S.cfg.name)}</h1><p>${S.noCfg&&!isA()?'Estamos preparando la agenda. Vuelve dentro de un rato.':'Cargando…'}</p></div>`}
+function vLoad(){return `<div class="login"><aside class="lpane"><img src="img/logo.png" alt="Berna Díaz Peluquería"></aside><section class="lform"><h1>${esc(S.cfg.name)}</h1><p>${S.noCfg&&!isA()?'Agenda en preparación. Vuelve en un rato.':'Cargando…'}</p></section></div>`}
 function vErr(p){return `<div class="login"><div class="logo" style="background:var(--bad)">!</div><h1>No se pudo cargar</h1><p>${p.m==='permiso'?'No hay permiso para leer los datos. Si eres el peluquero, revisa las reglas de Firestore y el email autorizado.':'Parece que no hay conexión con el servidor.'}</p><button class="gbtn" onclick="location.reload()">Reintentar</button></div>`}
 function vSetup(){return `<div class="login"><div class="logo" style="background:var(--warn)">⚙</div><h1>Falta configurar Firebase</h1><p>Abre este archivo con un editor de texto y pega tus datos de Firebase en el bloque <b>FIREBASE_CONFIG</b> (están en la guía).</p></div>`}
 function render(){
@@ -786,15 +822,16 @@ function render(){
   const nl=NL(),un=nl.filter(n=>!isRead(n.id)).length;
   document.title=(un?`(${un}) `:'')+(isA()?'Berna Díaz · Panel':S.cfg.name);
   const top=`<div class="top">${S.st.length>1?`<button class="ib" onclick="back()" aria-label="Atrás">${ic('back')}</button>`:''}<h2>${v==='home'?esc(S.cfg.name):TITLES[v]}</h2><button class="ib" onclick="fsSheet()" aria-label="Tamaño de letra" style="font-weight:800"><span style="font-size:15px">A</span><span style="font-size:10px">A</span></button><button class="ib" onclick="bell()" aria-label="Avisos">${ic('bell')}${un?`<span class="dot">${un}</span>`:''}</button></div>`;
-  const V={home:vHome,book:vBook,book2:vBook2,book3:vBook3,ok:vOk,citas:vCitas,cita:vCita,huecos:vHuecos,hueco:vHueco,perfil:vPerfil,agenda:vAgenda,clientes:vClientes,cli:vCli,resumen:vResumen,mensajes:vMensajes,ajustes:vAjustes};
+  const V={home:vHome,book:vBook,book2:vBook2,book3:vBook3,ok:vOk,citas:vCitas,cita:vCita,huecos:vHuecos,hueco:vHueco,perfil:vPerfil,agenda:vAgenda,clientes:vClientes,cli:vCli,resumen:vResumen,mensajes:vMensajes,ajustes:vAjustes,aj_neg:vAjNeg,aj_hor:vAjHor,aj_sv:vAjSv,aj_res:vAjRes,aj_qr:vAjQr,gal:vGal};
   $('#wrap').innerHTML=top+`<main>${V[v](c.p)}</main>`;
   const tabs=isA()?ATABS:CTABS;
   const act=[...S.st].reverse().find(e=>tabs.some(t=>t[0]===e.v))?.v||S.st[0].v;
-  const map={book2:'book',book3:'book',hueco:'huecos',cita:'citas',cli:'clientes'};
+  const map={book2:'book',book3:'book',hueco:'huecos',cita:'citas',cli:'clientes',aj_neg:'ajustes',aj_hor:'ajustes',aj_sv:'ajustes',aj_res:'ajustes',aj_qr:'ajustes',gal:isA()?'ajustes':'home'};
   const on=map[v]&&!tabs.some(t=>t[0]===v)?map[v]:act;
   const openChats=isA()?0:advHuecos(S.me).length;
   $('#nav').innerHTML=`<div>${tabs.map(([id,i,l])=>`<button class="${on===id?'on':''} ${id==='book'&&!isA()?'fab':''}" onclick="tab('${id}')"><span class="pi">${ic(i,id==='book'&&!isA()?26:22)}</span>${l}${id==='huecos'&&openChats?`<span class="nb">${openChats}</span>`:''}</button>`).join('')}</div>`;
   announce(nl);
+  if(v==='aj_qr')drawQr();
 }
 function liveRender(){
   if(!S.ready){render();return}
@@ -806,17 +843,19 @@ function liveRender(){
 /* ================= cliente: entrar / salir ================= */
 function vLogin(){
   if(isA())return `<div class="login">${fsBtn('position:absolute;top:16px;right:16px')}<aside class="lpane"><img src="img/logo.png" alt="Berna Díaz Peluquería"></aside><section class="lform">
-  <h1>Panel del peluquero</h1><p>${esc(S.cfg.name)}<br>Solo puede entrar la cuenta de Google autorizada.</p>
-  <button class="gbtn" style="background:#fff;color:#222;box-shadow:var(--sh)" onclick="adminLogin()">${G} Entrar con Google</button>
-  <p class="xs" style="margin:16px 0 0;text-align:center;color:var(--mut)">La sesión queda guardada en este equipo.</p></section></div>`;
+  <h1>Panel del peluquero</h1><p>${esc(S.cfg.name)}</p>
+  <input id="au" class="in" autocomplete="username" autocapitalize="none" placeholder="Usuario" style="margin:0 0 10px;font-size:calc(17px*var(--fs));padding:15px" onkeydown="if(event.key==='Enter')$('#ap').focus()">
+  <div style="position:relative;margin-bottom:12px"><input id="ap" class="in" type="password" autocomplete="current-password" placeholder="Contraseña" style="font-size:calc(17px*var(--fs));padding:15px 52px 15px 15px" onkeydown="if(event.key==='Enter')adminPass()">
+  <button type="button" aria-label="Mostrar contraseña" onclick="const i=$('#ap');i.type=i.type==='password'?'text':'password';this.textContent=i.type==='password'?'👁':'🙈'" style="position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:none;font-size:22px;padding:8px">👁</button></div>
+  <button class="gbtn" id="abtn" onclick="adminPass()">Entrar</button>
+  <button class="btn gh full" style="margin-top:10px" onclick="adminLogin()">${G} Entrar con Google</button>
+  </section></div>`;
   return `<div class="login">${fsBtn('position:absolute;top:16px;right:16px')}<aside class="lpane"><img src="img/logo.png" alt="Berna Díaz Peluquería"></aside><section class="lform">
   <h1>Reserva tu cita</h1>
-  <p>En segundos y sin llamadas.</p>
-  <label class="xs" style="color:var(--mut);font-weight:700;letter-spacing:.06em">¿CÓMO TE LLAMAS?</label>
-  <input id="nm" class="in" maxlength="30" autocomplete="name" placeholder="Nombre y apellido" style="margin:8px 0 12px;font-size:calc(17px*var(--fs));padding:15px" onkeydown="if(event.key==='Enter')enter()">
+  <p>Sin llamadas, en segundos.</p>
+  <input id="nm" class="in" maxlength="30" autocomplete="name" placeholder="Tu nombre y apellido" style="margin:8px 0 12px;font-size:calc(17px*var(--fs));padding:15px" onkeydown="if(event.key==='Enter')enter()">
   <button class="gbtn" id="ent" onclick="enter()">Entrar ${ic('back',18).replace('M15 5l-7 7 7 7','M9 5l7 7-7 7')}</button>
-  <button class="btn gh full" style="margin-top:10px" onclick="loginGoogle()">${G} Ya guardé mi cuenta con Google</button>
-  <p class="xs" style="margin:16px 0 0;text-align:center;color:var(--mut)">No hace falta contraseña. Este móvil recordará tu nombre.<br>Solo usamos tu nombre (y tu teléfono, si lo das) para gestionar tus citas.</p></section></div>`;
+  <button class="btn gh full" style="margin-top:10px" onclick="loginGoogle()">${G} Entrar con Google</button></section></div>`;
 }
 const norm=t=>t.trim().replace(/\s+/g,' ').toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase());
 const errMsg=e=>{const c=e&&e.code;return c==='permission-denied'?'No se pudo guardar: la hora acaba de ocuparse o no tienes permiso.':c==='unavailable'||c==='auth/network-request-failed'?'Sin conexión. Inténtalo de nuevo.':'No se pudo completar. Inténtalo de nuevo.'};
@@ -845,8 +884,15 @@ async function linkGoogle(){
   catch(e){if(!/popup-closed|cancelled/.test(e&&e.code||''))toast('No se pudo guardar la cuenta con Google')}
 }
 function salir(){const an=FB.user()&&FB.user().isAnonymous;
-  sheet(`<h3>¿Salir?</h3><p class="sm">${an?'Esta cuenta solo existe en este móvil. Si sales sin guardarla con Google, <b>no podrás recuperar tus citas ni tu historial</b>.':'Podrás volver a entrar con tu cuenta de Google.'}</p><div class="gap"><button class="btn gh grow" onclick="closeSheet()">Volver</button><button class="btn bad grow" onclick="doSalir()">Salir</button></div>`)}
+  sheet(`<h3>¿Salir?</h3>${an?'<p class="sm">Si sales sin guardar la cuenta con Google, perderás tus citas.</p>':''}<div class="gap"><button class="btn gh grow" onclick="closeSheet()">Volver</button><button class="btn bad grow" onclick="doSalir()">Salir</button></div>`)}
 async function doSalir(){closeSheet();try{localStorage.removeItem('berna_nombre')}catch(e){}stopAll();await FB.out()}
+async function adminPass(){
+  let u=($('#au').value||'').trim().toLowerCase(),p=$('#ap').value||'';
+  if(!u||!p){toast('Escribe usuario y contraseña');return}
+  if(!u.includes('@'))u+=window.ADMIN_DOMAIN;
+  const b=$('#abtn');b.disabled=true;
+  try{await FB.emailLogin(u,p)}catch(e){b.disabled=false;toast(/network/.test(e&&e.code||'')?'Sin conexión':'Usuario o contraseña incorrectos')}
+}
 async function adminLogin(){try{await FB.google()}catch(e){if(!/popup-closed|cancelled/.test(e&&e.code||''))toast('No se pudo iniciar sesión con Google')}}
 async function adminSalir(){stopAll();await FB.out()}
 
@@ -857,7 +903,7 @@ function toLogin(){S.me=null;S.ready=false;S.users={};S.citas=[];S.st=[{v:'login
 function lerr(e){console.error(e);S.ready=false;S.st=[{v:'err',p:{m:e&&e.code==='permission-denied'?'permiso':'red'}}];render()}
 function got(k){need[k]=true;if(!S.ready&&Object.values(need).every(Boolean)){S.ready=true;S.st=[{v:isA()?'agenda':'home',p:{}}];render()}else if(S.ready)liveRender()}
 function waitFor(ks){need={};ks.forEach(k=>need[k]=false)}
-function cfgIn(d){S.cfg={...DEF,...d};S.sv=S.cfg.sv;S.anuncio=d.anuncio||null}
+function cfgIn(d){S.cfg={...DEF,...d};S.sv=(S.cfg.sv||[]).map(x=>({...x}));S.anuncio=d.anuncio||null;calcD()}
 function occIn(a){const o={};a.forEach(d=>{(o[d.f]=o[d.f]||new Map()).set(d.m,d)});S.occ=o}
 function common(){stopAll();S.ready=false;S.annInit=false;S.st=[{v:'load',p:{}}];RD=rdLoad();render()}
 async function bootClient(uid){
@@ -870,6 +916,7 @@ async function bootClient(uid){
   UNS.push(FB.sub({c:'huecos',w:[['f','>=',TODAY]]},a=>{S.huecos=a;got('hue')},lerr));
   UNS.push(FB.sub({c:'espera',w:[['u','==',uid]]},a=>{S.espera=a;got('esp')},lerr));
   UNS.push(FB.sub({c:'resenas',o:['ts','desc'],l:20},a=>{S.resenas=a;got('res')},lerr));
+  FB.getAll({c:'galeria',o:['ts','desc'],l:GMAX}).then(a=>{S.gal=a;if(S.ready)liveRender()}).catch(()=>{});
 }
 async function bootAdmin(){
   S.me='admin';common();RD=rdLoad();
@@ -881,6 +928,7 @@ async function bootAdmin(){
   UNS.push(FB.sub({c:'espera'},a=>{S.espera=a;got('esp')},lerr));
   UNS.push(FB.sub({c:'notas'},a=>{const n={};a.forEach(x=>n[x.id]=x.t||'');S.notas=n;got('not')},lerr));
   UNS.push(FB.sub({c:'resenas',o:['ts','desc'],l:20},a=>{S.resenas=a;got('res')},lerr));
+  UNS.push(FB.sub({c:'galeria',o:['ts','desc'],l:GMAX},a=>{S.gal=a;if(S.ready)liveRender()},()=>{S.gal=[]}));
 }
 function start(){
   if(!FB.ok){S.st=[{v:'setup',p:{}}];render();return}
@@ -889,7 +937,7 @@ function start(){
     if(S.entering)return;
     if(!u){stopAll();toLogin();return}
     if(isA()){
-      if((u.email||'').toLowerCase()!==String(window.ADMIN_EMAIL).toLowerCase()){await FB.out();toLogin();toast('🚫 Acceso denegado: esa cuenta no es la del peluquero');return}
+      if(!(u.uid===window.ADMIN_UID||(window.ADMIN_EMAIL&&(u.email||'').toLowerCase()===window.ADMIN_EMAIL.toLowerCase()))){await FB.out();toLogin();toast('🚫 Acceso denegado: esa cuenta no es la del peluquero');return}
       bootAdmin();return}
     try{const d=await FB.get('clientes',u.uid);if(d)bootClient(u.uid);else toLogin()}catch(e){lerr(e)}
   });
@@ -902,7 +950,7 @@ if(window.FB)start();else addEventListener('fbready',start);
 const pend1=()=>pending(S.me)-(S.bk.rep&&cita(S.bk.rep)&&fut(cita(S.bk.rep))?1:0);
 async function joinW(f){
   if(S.espera.some(w=>w.u===S.me&&w.f===f)){toast('Ya estás en la lista de espera de ese día');return}
-  await run(()=>FB.set('espera',FB.id('espera'),{u:S.me,n:U(S.me).n,f,sv:S.bk.sv,ts:Date.now()}),'🔔 Te avisaremos si se libera un hueco');
+  await run(()=>FB.set('espera',FB.id('espera'),{u:S.me,n:U(S.me).n,f,sv:S.bk.sv,ts:Date.now()}),'🔔 Te avisaremos');
 }
 async function leaveW(id){await run(()=>FB.del('espera',id),'Has salido de la lista de espera')}
 async function reservar(){
@@ -912,6 +960,8 @@ async function reservar(){
   if(pend1()>=S.cfg.max){toast(`Máximo ${S.cfg.max} citas pendientes`);return}
   const btn=$('#rbtn');if(btn)btn.disabled=true;
   const id=FB.id('citas'),now=Date.now(),b=FB.batch();
+  const tl=$('#btel')?$('#btel').value.replace(/\D/g,'').slice(0,15):'';
+  if(tl.length>=9)b.upd('clientes',S.me,{tel:tl});
   b.set('citas',id,{u:S.me,un:U(S.me).n,sv:s.id,f,m,d:s.m,p:s.p,e:'activa',conf:false,nota:$('#nota').value.trim(),creado:now,ev:{t:'nueva',ts:now}});
   diffSlots(b,id,old&&fut(old)?old.f:null,old?old.m:0,f,m,s.m);
   if(old&&fut(old)){
@@ -933,11 +983,11 @@ const hFree=hu=>!(hu.f===TODAY&&hu.m<=nowMin())&&dd(hu.f)>=0&&!busy(hu.f).has(hu
 const advOpts=(u,hu)=>S.citas.filter(x=>x.u===u&&fut(x)&&key(x)>key(hu)&&fits(hu.f,hu.m,dur(x),[x.id])).sort(cmp);
 function advHuecos(u){if(isA()||!u)return[];return S.huecos.filter(hu=>hu.by!==u&&Date.now()-hu.ts<7*864e5&&hFree(hu)&&advOpts(u,hu).length).sort(cmp)}
 const modeOf=u=>(U(u).ci||{}).adelantar?'avisar':'off';
-async function setAdv(m){closeSheet();const v=m==='avisar'||m===true;await run(()=>FB.upd('clientes',S.me,{ci:{...U(S.me).ci,adelantar:v}}),v?'🔔 Te avisaremos si queda libre una hora antes que la tuya':'🔕 No te avisaremos de horas libres')}
+async function setAdv(m){closeSheet();const v=m==='avisar'||m===true;await run(()=>FB.upd('clientes',S.me,{ci:{...U(S.me).ci,adelantar:v}}),v?'🔔 Activado':'🔕 Desactivado')}
 async function setCi(k,v){await run(()=>FB.upd('clientes',S.me,{ci:{...U(S.me).ci,[k]:v}}),v?'🔔 Activado':'🔕 Silenciado')}
 async function savePhone(){await run(()=>FB.upd('clientes',S.me,{tel:$('#tl').value.replace(/\D/g,'').slice(0,15)}),'Teléfono guardado')}
 async function doAnular(id){const c=cita(id);closeSheet();
-  if(await run(()=>liberarCita(c,{},'anula'),'Cita anulada. El hueco queda libre para otros.')){S.st=[S.st[0],{v:'citas',p:{}}];render()}}
+  if(await run(()=>liberarCita(c,{},'anula'),'Cita anulada')){S.st=[S.st[0],{v:'citas',p:{}}];render()}}
 function doMover(id){const c=cita(id);closeSheet();S.bk={sv:c.sv,rep:c.id};S.st=[S.st[0],{v:'book',p:{}},{v:'book2',p:{}}];render()}
 async function doAdelantar(hid,cid){
   const hu=S.huecos.find(x=>x.id===hid),c=cita(cid);closeSheet();
@@ -963,14 +1013,16 @@ async function noshow(id){const c=cita(id),u=U(c.u);closeSheet();
   b.upd('citas',id,{e:'noshow'});b.upd('clientes',c.u,{ns,...(bl?{bloq:true}:{})});
   await run(()=>b.commit(),`Ausencia anotada (${ns})${bl?` · ${first(c.u)} queda bloqueado para reservar online`:''}`)}
 async function doAdminCancel(id){const c=cita(id),m=$('#mot').value.trim();closeSheet();
-  await run(()=>liberarCita(c,{by:'admin',motivo:m},null),'Cita cancelada. El cliente lo verá en sus avisos.')}
-async function blockSlot(f,m){closeSheet();await run(()=>FB.set('ocupadas',slotId(f,m),{f,m,t:'bloq',cid:''}),'🚫 Hueco bloqueado')}
+  await run(()=>liberarCita(c,{by:'admin',motivo:m},null),'Cita cancelada')}
+async function blockSlot(f,m,e){closeSheet();e=e||m+paso();const b=FB.batch(),bs=busy(f);let n=0;
+  for(let k=m;k<e;k+=UN)if(!bs.has(k)){b.set('ocupadas',slotId(f,k),{f,m:k,t:'bloq',cid:''});n++}
+  if(!n)return;await run(()=>b.commit(),'🚫 Bloqueado')}
 async function unblock(f,m){await run(()=>FB.del('ocupadas',slotId(f,m)),'Hueco liberado')}
 async function manual(f,m){
   let u=$('#mu').value;const sv=$('#ms').value,s=svc(sv),b=FB.batch(),now=Date.now();
-  if(!fits(f,m,s.m)){toast('Ese servicio no cabe en este hueco (choca con otra cita o el descanso)');return}
+  if(!fits(f,m,s.m,[],true)){toast('No cabe: choca con otra cita o con el descanso');return}
   let un;
-  if(!u){const n=norm($('#mn').value);if(!n){toast('Escribe el nombre del cliente');return}u='m'+FB.id('clientes');un=n;
+  if(!u){const n=norm($('#mn').value);if(!n){toast('Escribe el nombre');return}u='m'+FB.id('clientes');un=n;
     b.set('clientes',u,{n,tel:$('#mt').value.replace(/\D/g,''),ns:0,bloq:false,ci:{adelantar:false,avisos:true,record:true,espera:true},creado:now,man:true})}
   else un=U(u).n;
   const id=FB.id('citas');
@@ -981,31 +1033,168 @@ async function manual(f,m){
 async function setCli(u,d,msg){await run(()=>FB.upd('clientes',u,d),msg)}
 async function saveNota(u){await run(()=>FB.set('notas',u,{t:$('#nt').value.slice(0,500)}),'Notas guardadas')}
 async function anunciar(){const t=$('#av').value.trim();if(!t){toast('Escribe el aviso');return}
-  await run(()=>FB.upd('config','main',{anuncio:{id:String(Date.now()),t,f:TODAY,to:$('#ad').value}}),'📣 Aviso publicado: lo verán en su app')}
+  await run(()=>FB.upd('config','main',{anuncio:{id:String(Date.now()),t,f:TODAY,to:$('#ad').value}}),'📣 Publicado')}
 async function quitarAn(){await run(()=>FB.upd('config','main',{anuncio:null}),'Aviso retirado')}
-async function saveCfg(){const d={name:$('#cn').value.trim()||S.cfg.name,dir:$('#cd').value.trim(),tel:$('#ct').value.replace(/\D/g,'')||S.cfg.tel,max:Math.max(1,Math.min(5,+$('#cm').value||2)),pol:$('#cp').value.trim()};await run(()=>FB.upd('config','main',d),'Guardado')}
-async function saveSv(i,k,v){S.sv[i][k]=v;await run(()=>FB.upd('config','main',{sv:S.sv}),k==='p'?'Precio actualizado':'Duración actualizada')}
-
+async function saveCfg(){}
+async function saveSv(){}
 /* ================= peluquero: mensajes ================= */
 function vMensajes(){
-  const next=D.find(f=>dd(f)>=1);const nc=next?S.citas.filter(c=>c.f===next&&ACT.includes(c.e)):[];
-  const pend=nc.filter(c=>!c.conf),okc=nc.length-pend.length;
-  return `<div class="card"><div class="row"><b class="grow">Recordatorios</b><span class="badge ok">⚡ Automático</span></div><div class="sm mut" style="margin:6px 0 0">Desde las ${REM_H}:00 del día anterior, a cada cliente le sale en su app un aviso: <b>"Sí, voy"</b> o <b>"No puedo ir"</b>.<br><br>• <b>No puedo ir:</b> la cita se anula sola y la hora se ofrece a quien tenga cita más tarde.<br>• <b>No responde:</b> la cita <b>se mantiene</b> (nunca se anula sola). Aparece abajo como "sin confirmar" y, si quieres, le escribes por WhatsApp.<br>• El cliente ve el aviso al abrir la app. Si no la abre, no se entera: por eso tienes el botón de WhatsApp.</div></div>
-  ${next?`<div class="card"><b>${fmtC(next)}</b><div class="xs mut" style="margin:2px 0 8px">${okc} confirmada(s) · ${pend.length} sin confirmar</div>${pend.map(c=>`<div class="lr">${av(c.u,34)}<div class="grow"><b class="sm">${esc(nm(c))}</b><div class="xs mut">${toH(c.m)} · ${esc((svc(c.sv)||{n:''}).n)}</div></div><button class="btn soft s" onclick="wa('${c.u}','Hola ${esc(first(c.u))}, te recuerdo tu cita de mañana a las ${toH(c.m)} en ${esc(S.cfg.name)}. ¿Vienes? Si no puedes, avísame por favor.')">${ic('wa',16)} Preguntar</button></div>`).join('')||(nc.length?'<div class="sm" style="color:var(--ok)">✓ Todos han confirmado</div>':'<div class="sm mut">Sin citas ese día.</div>')}</div>`:''}
-  <div class="card"><b>Aviso a clientes</b><div class="sm mut" style="margin:4px 0 10px">Aparece en su inicio y en sus avisos.</div>
-  <textarea id="av" maxlength="200" placeholder="Ej.: El sábado 20 cerramos por la tarde">${S.anuncio?esc(S.anuncio.t):''}</textarea>
-  <select class="in" id="ad" style="margin-top:8px"><option value="con">Solo clientes con cita pendiente</option><option value="all">Todos los clientes</option></select>
-  <div class="gap"><button class="btn acc grow" onclick="anunciar()">📣 Publicar aviso</button>${S.anuncio?`<button class="btn gh" onclick="quitarAn()">Quitar</button>`:''}</div></div>
-  <div class="sec-t">Lista de espera</div>${S.espera.length?S.espera.map(w=>`<div class="card row">${av(w.u,36)}<div class="grow"><b class="sm">${esc(w.n||U(w.u).n)}</b><div class="xs mut">${fmtL(w.f)} · ${esc((svc(w.sv)||{n:''}).n)}</div></div><button class="btn soft s" onclick="wa('${w.u}','Hola ${esc(first(w.u))}, se ha quedado un hueco libre el ${fmtL(w.f)}. ¿Lo quieres?')">${ic('wa',16)}</button></div>`).join(''):'<div class="card sm mut">Nadie esperando.</div>'}
-  <p class="xs mut">Cuando alguien anula, la app avisa sola a la lista de espera y el primero que reserva se queda el hueco.</p>`;
+  const next=D.find(f=>dd(f)>=1),nc=next?S.citas.filter(c=>c.f===next&&ACT.includes(c.e)).sort((a,b)=>a.m-b.m):[],rs=recSent();
+  const hoy=S.citas.filter(c=>c.f===TODAY&&ACT.includes(c.e)&&isFuture(c.f,c.m)).sort((a,b)=>a.m-b.m);
+  const fila=c=>{const sent=rs[c.id],t=U(c.u).tel;return `<div class="lr">${av(c.u,34)}<div class="grow"><b class="sm">${esc(nm(c))}</b><div class="xs mut">${toH(c.m)} · ${esc(svc(c.sv).n)}${c.conf?' · <span style="color:var(--ok)">✓ confirmada</span>':''}</div></div>${t?`<button class="btn ${sent?'gh':'soft'} s" onclick="sendRec('${c.id}')">${ic('wa',16)} ${sent?'Enviado':'Recordar'}</button>`:'<span class="xs mut">sin tel.</span>'}</div>`};
+  return `<div class="sec-t" style="margin-top:6px">Recordatorios ${next?'· '+fmtC(next):''}</div>
+  <div class="card" style="padding:4px 16px">${nc.length?nc.map(fila).join(''):'<div class="sm mut" style="padding:12px 0">Sin citas.</div>'}</div>
+  ${hoy.length?`<div class="sec-t">Hoy</div><div class="card" style="padding:4px 16px">${hoy.map(fila).join('')}</div>`:''}
+  <div class="sec-t">Aviso a clientes</div><div class="card">
+  <textarea id="av" maxlength="200" placeholder="Ej.: El sábado cerramos por la tarde">${S.anuncio?esc(S.anuncio.t):''}</textarea>
+  <select class="in" id="ad" style="margin-top:8px"><option value="all">Todos</option><option value="con" ${S.anuncio&&S.anuncio.to==='con'?'selected':''}>Solo con cita pendiente</option></select>
+  <div class="gap"><button class="btn acc grow" onclick="anunciar()">📣 Publicar</button>${S.anuncio?`<button class="btn gh" onclick="quitarAn()">Quitar</button>`:''}</div></div>
+  <div class="sec-t">Lista de espera</div>${S.espera.length?S.espera.map(w=>`<div class="card row">${av(w.u,36)}<div class="grow"><b class="sm">${esc(w.n||U(w.u).n)}</b><div class="xs mut">${fmtC(w.f)} · ${esc(svc(w.sv).n)}</div></div>${U(w.u).tel?`<button class="btn soft s" onclick="wa('${w.u}','Hola ${esc(first(w.u))}, hay un hueco libre el ${fmtL(w.f)}. ¿Lo quieres?')">${ic('wa',16)}</button>`:''}</div>`).join(''):'<div class="card sm mut">Nadie esperando.</div>'}`;
 }
-
+function tarde(c){const a=+S.cfg.anul||0;if(!a||isA())return false;const t=new Date(dObj(c.f));t.setHours(0,c.m,0,0);return t.getTime()-Date.now()<a*36e5}
+function pickDay(){sheet(`<h3>Ir a un día</h3><input class="in" type="date" id="pd" value="${S.day}"><button class="btn acc full" style="margin-top:12px" onclick="const v=$('#pd').value;if(v){S.day=v;closeSheet();render()}">Ir</button>`)}
+function recTxt(c){const s=svc(c.sv);return `Hola ${first(c.u)}, te recuerdo tu cita en ${S.cfg.name} ${dd(c.f)===1?'mañana':dd(c.f)===0?'hoy':'el '+fmtL(c.f)} a las ${toH(c.m)} (${s.n}). ¡Te esperamos! 💈`}
+function toMin(n){n=+n;return n>=1440&&n%1440===0?`${n/1440} día${n===1440?'':'s'}`:n>=60&&n%60===0?`${n/60} h`:`${n} min`}
+function vAjNeg(){const c=S.cfg;
+  return `<div class="card">
+  <div class="part" style="margin-top:0">NOMBRE</div><input class="in" id="cn" value="${esc(c.name)}">
+  <div class="part">DIRECCIÓN</div><input class="in" id="cd" value="${esc(c.dir)}">
+  <div class="part">TELÉFONO</div><input class="in" id="ct" inputmode="tel" value="${esc(c.tel)}">
+  <div class="part">WHATSAPP <span style="font-weight:500;text-transform:none">(si es otro número)</span></div><input class="in" id="cw" inputmode="tel" value="${esc(c.wa||'')}">
+  <div class="part">INSTAGRAM</div><input class="in" id="ci" placeholder="@usuario" value="${esc(c.ig||'')}">
+  <button class="btn acc full" style="margin-top:14px" onclick="saveNeg()">Guardar</button></div>`;
+}
+function vAjHor(){
+  const h=S.hor||(S.hor=JSON.parse(JSON.stringify(S.cfg.hor||DEF.hor))),P=paso();
+  const tm=(d,i,k,v)=>`<input class="in" type="time" step="900" value="${toH(v)}" style="padding:8px;width:auto;flex:1" onchange="setT(${d},${i},'${k}',this.value)">`;
+  const day=d=>{const t=h[d]||[],on=t.length>0;
+    return `<div class="lr" style="flex-wrap:wrap"><b class="sm" style="width:92px">${DSEM[d]}</b><div class="grow">${on?t.map((x,i)=>`<div class="row" style="gap:6px;margin:3px 0">${tm(d,i,'a',x.a)}<span class="mut">–</span>${tm(d,i,'b',x.b)}<button class="ib" style="box-shadow:none;width:34px;height:34px" aria-label="Quitar tramo" onclick="delT(${d},${i})">${ic('x',16)}</button></div>`).join('')+(t.length<3?`<button class="btn gh s" style="margin-top:4px" onclick="addT(${d})">+ Tramo</button>`:''):'<span class="sm mut">Cerrado</span>'}</div><span class="sw" style="margin-left:8px"><input type="checkbox" ${on?'checked':''} onchange="togD(${d},this.checked)" aria-label="Abre el ${DSEM[d]}"><span></span></span></div>`};
+  const cz=(S.cfg.cerr||[]).filter(c=>c.b>=TODAY).sort((a,b)=>a.a.localeCompare(b.a));
+  return `<div class="card" style="padding:4px 16px">${[1,2,3,4,5,6,0].map(day).join('')}</div>
+  <div class="row" style="margin-top:4px"><span class="sm grow">Horas cada</span><select class="in" style="width:auto" onchange="saveCfgK({paso:+this.value},'Guardado')">${[15,20,30,45,60].map(v=>`<option value="${v}" ${v===P?'selected':''}>${v} min</option>`).join('')}</select></div>
+  <button class="btn acc full" style="margin-top:12px" onclick="saveHor()">Guardar horario</button>
+  <div class="sec-t">Vacaciones y festivos</div>
+  ${cz.map(c=>`<div class="card row"><div class="grow"><b class="sm">${esc(c.t||'Cerrado')}</b><div class="xs mut">${c.a===c.b?fmtC(c.a):fmt(c.a)+' → '+fmt(c.b)}</div></div><button class="ib" style="box-shadow:none" aria-label="Quitar cierre" onclick="delCierre('${c.a}','${c.b}')">${ic('trash',18)}</button></div>`).join('')}
+  <div class="card"><div class="row" style="gap:8px"><div class="grow"><div class="xs mut">Desde</div><input class="in" type="date" id="za" min="${TODAY}"></div><div class="grow"><div class="xs mut">Hasta</div><input class="in" type="date" id="zb" min="${TODAY}"></div></div>
+  <input class="in" id="zt" placeholder="Motivo (ej.: Vacaciones)" style="margin-top:8px" maxlength="40"><button class="btn gh full" style="margin-top:8px" onclick="addCierre()">+ Añadir cierre</button></div>`;
+}
+function vAjSv(){
+  const L=S.sv.filter(s=>!s.del);
+  return `<div class="card" style="padding:4px 16px">${L.map((s,i)=>`<div class="lr" style="${s.oc?'opacity:.5':''}"><span style="font-size:calc(24px*var(--fs))">${s.e}</span><div class="grow" style="cursor:pointer" onclick="svSheet('${s.id}')"><b class="sm">${esc(s.n)}</b><div class="xs mut">${s.p} € · ${s.m} min${s.oc?' · oculto':''}</div></div>
+  <div class="col" style="gap:2px"><button class="ib" style="box-shadow:none;width:30px;height:24px" aria-label="Subir" ${i?'':'disabled'} onclick="movSv('${s.id}',-1)">${ic('up',16)}</button><button class="ib" style="box-shadow:none;width:30px;height:24px" aria-label="Bajar" ${i<L.length-1?'':'disabled'} onclick="movSv('${s.id}',1)">${ic('down',16)}</button></div>
+  <button class="ib" style="box-shadow:none" aria-label="Editar" onclick="svSheet('${s.id}')">${ic('edit',18)}</button></div>`).join('')}</div>
+  <button class="btn acc full" onclick="svSheet('')">+ Nuevo servicio</button>`;
+}
+const EMO=['✂️','🧔','🪒','💈','🧒','👴','🎨','🧴','💆‍♂️','🔥','⭐','👑'];
+function svSheet(id){
+  const s=id?svc(id):{id:'',n:'',e:'✂️',p:10,m:30,d:''};
+  sheet(`<h3>${id?'Editar servicio':'Nuevo servicio'}</h3>
+  <div class="row" style="flex-wrap:wrap;gap:6px;margin:6px 0 10px" id="emo">${EMO.map(e=>`<button class="btn ${e===s.e?'acc':'gh'} s" style="min-width:44px;font-size:20px;padding:6px" onclick="[...$('#emo').children].forEach(b=>b.className='btn gh s');this.className='btn acc s';$('#se').value='${e}'">${e}</button>`).join('')}</div><input type="hidden" id="se" value="${s.e}">
+  <input class="in" id="sn" placeholder="Nombre" maxlength="30" value="${esc(s.n)}">
+  <input class="in" id="sd" placeholder="Detalle (opcional)" maxlength="50" value="${esc(s.d||'')}" style="margin-top:8px">
+  <div class="row" style="gap:8px;margin-top:8px"><div class="grow"><div class="xs mut">Precio (€)</div><input class="in" id="sp" type="number" min="0" step="0.5" inputmode="decimal" value="${s.p}"></div>
+  <div class="grow"><div class="xs mut">Duración</div><select class="in" id="sm">${[15,30,45,60,75,90,105,120,150,180].map(v=>`<option value="${v}" ${v===s.m?'selected':''}>${toMin(v)}</option>`).join('')}</select></div></div>
+  ${id?`<label class="tg" style="border:0"><div class="grow sm"><b>Visible para reservar</b></div><span class="sw"><input type="checkbox" id="sv_on" ${s.oc?'':'checked'}><span></span></span></label>`:''}
+  <button class="btn acc full" style="margin-top:12px" onclick="saveSvc('${id}')">Guardar</button>
+  ${id?`<button class="btn full" style="background:none;color:var(--bad);margin-top:6px" onclick="delSvc('${id}')">Eliminar servicio</button>`:''}`);
+}
+function vAjRes(){const c=S.cfg;
+  const sel=(id,vals,cur,fmtF)=>`<select class="in" id="${id}" style="width:auto">${vals.map(v=>`<option value="${v}" ${v===+cur?'selected':''}>${fmtF(v)}</option>`).join('')}</select>`;
+  const row=(t,x)=>`<div class="lr"><span class="sm grow">${t}</span>${x}</div>`;
+  return `<div class="card" style="padding:4px 16px">
+  ${row('Se puede reservar con',sel('rd',[7,14,21,30,45,60,90],c.dias,v=>`hasta ${v} días`))}
+  ${row('Antelación mínima',sel('ra',[0,30,60,120,180,240,720,1440],c.ant,v=>v?toMin(v):'ninguna'))}
+  ${row('Anular gratis hasta',sel('rn',[0,1,2,3,6,12,24,48],c.anul,v=>v?v+' h antes':'cualquier momento'))}
+  ${row('Citas pendientes por cliente',sel('rm',[1,2,3,4,5],c.max,v=>v))}</div>
+  <div class="part">NOTA PARA LOS CLIENTES (opcional)</div><textarea id="rp" maxlength="200" placeholder="Ej.: Si faltas 2 veces sin avisar, no podrás reservar online.">${esc(c.pol||'')}</textarea>
+  <button class="btn acc full" style="margin-top:12px" onclick="saveRes()">Guardar</button>`;
+}
+function vAjQr(){const u=appUrl();
+  return `<div class="card" style="text-align:center"><div id="qrbox" style="width:200px;height:200px;margin:6px auto 10px;display:grid;place-items:center" class="mut sm">Cargando…</div><b class="sm">${esc(u.replace(/^https?:\/\//,'').replace(/\/$/,''))}</b></div>
+  <button class="btn acc full" onclick="cartel()">${ic('qr',18)} Imprimir cartel</button>
+  <button class="btn gh full" style="margin-top:8px" onclick="compartir()">${ic('share',18)} Compartir enlace</button>
+  <button class="btn gh full" style="margin-top:8px" onclick="navigator.clipboard.writeText('${u}').then(()=>toast('Enlace copiado'),()=>toast('${u}'))">Copiar enlace</button>`;
+}
+let _qrL=null;
+function qrLib(){return _qrL||(_qrL=new Promise((ok,ko)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js';s.onload=()=>ok(window.qrcode);s.onerror=()=>{_qrL=null;ko()};document.head.appendChild(s)}))}
+async function qrSvg(txt,cell){const q=(await qrLib())(0,'M');q.addData(txt);q.make();return q.createSvgTag({cellSize:cell,margin:2,scalable:true})}
+async function drawQr(){const b=$('#qrbox');if(!b)return;try{b.innerHTML=await qrSvg(appUrl(),6);const s=b.querySelector('svg');if(s){s.style.width='100%';s.style.height='100%'}}catch(e){b.textContent='Sin conexión'}}
+async function cartel(){
+  let q;try{q=await qrSvg(appUrl(),8)}catch(e){toast('Sin conexión');return}
+  const w=open('','_blank');if(!w){toast('Permite las ventanas emergentes para imprimir');return}
+  const logo=new URL('img/logo.png',location.href).href,u=appUrl().replace(/^https?:\/\//,'').replace(/\/$/,'');
+  w.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Cartel ${esc(S.cfg.name)}</title><link href="https://fonts.googleapis.com/css2?family=Jost:wght@500;700&display=swap" rel="stylesheet"><style>@page{size:A4;margin:0}*{box-sizing:border-box}body{margin:0;font-family:Jost,sans-serif;color:#01255e}.p{width:210mm;height:297mm;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:22mm 18mm 0;position:relative;overflow:hidden}.logo{width:150mm}h1{font-size:44pt;margin:6mm 0 0;font-weight:700;text-align:center}.q{width:105mm;height:105mm;padding:4mm;border:3px solid #01255e;border-radius:6mm}.q svg{width:100%;height:100%}.u{font-size:22pt;font-weight:700;margin:4mm 0 0}.s{font-size:15pt;color:#445;margin:2mm 0 0}.pole{position:absolute;left:0;right:0;bottom:0;height:14mm;background:repeating-linear-gradient(-45deg,#01255e 0 9mm,#fff 9mm 18mm,#c8202f 18mm 27mm,#fff 27mm 36mm)}.c{display:flex;flex-direction:column;align-items:center}@media screen{body{background:#ccc}.p{background:#fff;margin:10px auto;box-shadow:0 4px 20px rgba(0,0,0,.2)}}</style></head><body><div class="p"><div class="c"><img class="logo" src="${logo}" alt=""><h1>Reserva tu cita</h1></div><div class="c"><div class="q">${q}</div><div class="u">${esc(u)}</div><div class="s">Escanea con la cámara del móvil</div></div><div style="height:30mm"></div><div class="pole"></div></div><script>window.onload=()=>setTimeout(()=>print(),400)<\/script></body></html>`);
+  w.document.close();
+}
+async function compartir(){const u=appUrl(),t=`Reserva tu cita en ${S.cfg.name}`;
+  if(navigator.share){try{await navigator.share({title:S.cfg.name,text:t,url:u})}catch(e){}}else window.open('https://wa.me/?text='+encodeURIComponent(t+': '+u))}
+/* ----- galería ----- */
+function galStrip(){const g=S.gal||[];if(!g.length)return '';
+  return `<div class="row" style="margin:24px 2px 10px"><div class="sec-t grow" style="margin:0">Trabajos</div><button class="btn gh s" onclick="go('gal')">Ver todo</button></div><div class="gstrip">${g.slice(0,8).map((x,i)=>`<button class="gth" onclick="galView(${i})" aria-label="Foto ${i+1}"><img src="${x.t}" alt="" loading="lazy"></button>`).join('')}</div>`}
+function vGal(){const g=S.gal||[];
+  return (isA()?`<label class="btn acc full" style="cursor:pointer">${ic('img',18)} Añadir fotos<input type="file" accept="image/*" multiple hidden onchange="galAdd(this.files);this.value=''"></label><p class="xs mut">${g.length} de ${GMAX}</p>`:'')+
+  (g.length?`<div class="ggrid">${g.map((x,i)=>`<button class="gth" onclick="galView(${i})" aria-label="Foto ${i+1}"><img src="${x.t}" alt="" loading="lazy"></button>`).join('')}</div>`:`<div class="empty">${isA()?'Sube fotos de tus cortes':'Aún no hay fotos'}</div>`);
+}
+const GMAX=30;
+async function galView(i){const g=S.gal||[],x=g[i];if(!x)return;
+  sheet(`<div style="position:relative;margin:-4px -6px 0"><img id="gfull" src="${x.t}" alt="" style="width:100%;border-radius:16px;display:block;max-height:70vh;object-fit:contain;background:#000"></div>
+  <div class="gap"><button class="btn gh grow" ${i?'':'disabled'} onclick="galView(${i-1})">‹</button><span class="sm mut" style="align-self:center">${i+1} / ${g.length}</span><button class="btn gh grow" ${i<g.length-1?'':'disabled'} onclick="galView(${i+1})">›</button></div>
+  ${isA()?`<button class="btn full" style="background:none;color:var(--bad);margin-top:6px" onclick="galDel('${x.id}')">Eliminar foto</button>`:''}`);
+  try{const f=await FB.get('galfull',x.id);const im=$('#gfull');if(f&&im&&im.src===x.t)im.src=f.img}catch(e){}
+}
+function shrink(file,max,q){return new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);let d=c.toDataURL('image/jpeg',q);while(d.length>700000&&q>.3){q-=.1;d=c.toDataURL('image/jpeg',q)}ok(d)};im.onerror=ko;im.src=r.result};r.onerror=ko;r.readAsDataURL(file)})}
+async function galAdd(files){
+  const g=S.gal||[];let n=0;const fs=[...files].slice(0,Math.max(0,GMAX-g.length));
+  if(!fs.length){toast(`Máximo ${GMAX} fotos`);return}
+  toast(`Subiendo ${fs.length} foto${fs.length>1?'s':''}…`);
+  for(const f of fs){try{const t=await shrink(f,360,.7),img=await shrink(f,1280,.75),id=FB.id('galeria'),ts=Date.now()+n,b=FB.batch();
+    b.set('galeria',id,{t,ts});b.set('galfull',id,{img});await b.commit();n++}catch(e){console.error(e)}}
+  toast(n?`✓ ${n} foto${n>1?'s':''} añadida${n>1?'s':''}`:'No se pudo subir');
+}
+async function galDel(id){closeSheet();const b=FB.batch();b.del('galeria',id);b.del('galfull',id);await run(()=>b.commit(),'Foto eliminada')}
+/* ----- ajustes: guardar ----- */
+async function saveCfgK(d,msg){await run(()=>FB.upd('config','main',d),msg)}
+async function saveNeg(){const d={name:$('#cn').value.trim()||S.cfg.name,dir:$('#cd').value.trim(),tel:$('#ct').value.replace(/\D/g,'')||S.cfg.tel,wa:$('#cw').value.replace(/\D/g,''),ig:$('#ci').value.trim().replace(/^@/,'')};
+  if(await run(()=>FB.upd('config','main',d),'Guardado'))back()}
+async function saveRes(){const d={dias:+$('#rd').value,ant:+$('#ra').value,anul:+$('#rn').value,max:+$('#rm').value,pol:$('#rp').value.trim()};
+  if(await run(()=>FB.upd('config','main',d),'Guardado'))back()}
+function setT(d,i,k,v){S.hor[d][i][k]=hm(v)}
+function addT(d){const t=S.hor[d],l=t[t.length-1];t.push(l?{a:Math.min(l.b+60,1380),b:Math.min(l.b+240,1440)}:{a:600,b:840});render()}
+function delT(d,i){S.hor[d].splice(i,1);render()}
+function togD(d,on){S.hor[d]=on?[{a:600,b:840},{a:990,b:1200}]:[];render()}
+async function saveHor(){const h=S.hor;
+  for(const d in h){const t=h[d].slice().sort((a,b)=>a.a-b.a);for(let i=0;i<t.length;i++){if(t[i].b<=t[i].a){toast(`${DSEM[d]}: la hora final debe ser posterior`);return}if(i&&t[i].a<t[i-1].b){toast(`${DSEM[d]}: los tramos se solapan`);return}}h[d]=t}
+  if(await run(()=>FB.upd('config','main',{hor:h}),'Horario guardado')){S.hor=null;back()}}
+async function addCierre(){const a=$('#za').value,b=$('#zb').value||a,t=$('#zt').value.trim();
+  if(!a){toast('Elige la fecha');return}if(b<a){toast('La fecha final es anterior');return}
+  const n=S.citas.filter(c=>c.f>=a&&c.f<=b&&ACT.includes(c.e)).length;
+  await run(()=>FB.upd('config','main',{cerr:[...(S.cfg.cerr||[]).filter(c=>c.b>=TODAY),{a,b,t}]}),n?`Guardado. Ojo: hay ${n} cita(s) esos días`:'Cierre añadido');
+}
+async function delCierre(a,b){await run(()=>FB.upd('config','main',{cerr:(S.cfg.cerr||[]).filter(c=>!(c.a===a&&c.b===b))}),'Cierre quitado')}
+function cerrarDia(f){const n=S.citas.filter(c=>c.f===f&&ACT.includes(c.e)).length;
+  sheet(`<h3>¿Cerrar el ${fmtL(f)}?</h3>${n?`<p class="sm" style="color:var(--bad)">Hay ${n} cita(s). No se anulan solas: cancélalas tú para avisar a los clientes.</p>`:''}<input class="in" id="zt" placeholder="Motivo (opcional)" maxlength="40"><div class="gap"><button class="btn gh grow" onclick="closeSheet()">Volver</button><button class="btn acc grow" onclick="closeSheet();saveCfgK({cerr:[...(S.cfg.cerr||[]).filter(c=>c.b>=TODAY),{a:'${f}',b:'${f}',t:$('#zt')?$('#zt').value.trim():''}]},'Día cerrado')">Cerrar día</button></div>`)}
+async function saveSvc(id){
+  const n=$('#sn').value.trim();if(!n){toast('Escribe el nombre');return}
+  const d={n,e:$('#se').value,d:$('#sd').value.trim(),p:Math.max(0,Math.round((+$('#sp').value||0)*100)/100),m:+$('#sm').value};
+  let sv=S.sv.map(x=>({...x}));
+  if(id){const s=sv.find(x=>x.id===id);Object.assign(s,d);const on=$('#sv_on');if(on)s.oc=!on.checked}
+  else sv.push({id:'s'+Date.now().toString(36),...d});
+  closeSheet();await run(()=>FB.upd('config','main',{sv}),'Servicio guardado');
+}
+function delSvc(id){sheet(`<h3>¿Eliminar "${esc(svc(id).n)}"?</h3><p class="sm mut">Las citas ya reservadas se mantienen.</p><div class="gap"><button class="btn gh grow" onclick="closeSheet()">Volver</button><button class="btn bad grow" onclick="doDelSvc('${id}')">Eliminar</button></div>`)}
+async function doDelSvc(id){closeSheet();const sv=S.sv.map(x=>x.id===id?{...x,del:true}:x);if(!sv.some(x=>!x.del)){toast('Debe quedar al menos un servicio');return}await run(()=>FB.upd('config','main',{sv}),'Servicio eliminado')}
+async function movSv(id,dir){const sv=S.sv.map(x=>({...x})),L=sv.filter(x=>!x.del),i=L.findIndex(x=>x.id===id),j=i+dir;if(j<0||j>=L.length)return;
+  const a=sv.indexOf(sv.find(x=>x.id===L[i].id)),b=sv.indexOf(sv.find(x=>x.id===L[j].id));[sv[a],sv[b]]=[sv[b],sv[a]];await run(()=>FB.upd('config','main',{sv}))}
+/* ----- recordatorios por WhatsApp ----- */
+const recKey='berna_rec';
+function recSent(){try{return JSON.parse(localStorage.getItem(recKey)||'{}')}catch(e){return{}}}
+function sendRec(id){const c=cita(id);wa(c.u,recTxt(c));const r=recSent();r[id]=Date.now();try{localStorage.setItem(recKey,JSON.stringify(r))}catch(e){}setTimeout(()=>{if(S.st.length&&cur().v==='mensajes')render()},800)}
 setTimeout(()=>{if(!window.FB&&!S.ready){S.st=[{v:'err',p:{m:'red'}}];render()}},9000);
 
 </script>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-import {getAuth,onAuthStateChanged,signInAnonymously,signInWithPopup,GoogleAuthProvider,linkWithPopup,signInWithCredential,signOut} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import {getAuth,onAuthStateChanged,signInAnonymously,signInWithPopup,signInWithEmailAndPassword,GoogleAuthProvider,linkWithPopup,signInWithCredential,signOut} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
 import {initializeFirestore,getFirestore,persistentLocalCache,persistentMultipleTabManager,doc,collection,query,where,orderBy,limit,onSnapshot,getDoc,getDocs,setDoc,updateDoc,deleteDoc,writeBatch} from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 const cfg=window.FIREBASE_CONFIG;
 if(!cfg||!cfg.apiKey||/PEGAR/.test(cfg.apiKey)){window.FB={ok:false}}
@@ -1020,6 +1209,7 @@ else{
     user:()=>auth.currentUser,
     onAuth:cb=>onAuthStateChanged(auth,cb),
     anon:async()=>(await signInAnonymously(auth)).user,
+    emailLogin:async(e,p)=>(await signInWithEmailAndPassword(auth,e,p)).user,
     google:async()=>(await signInWithPopup(auth,new GoogleAuthProvider())).user,
     link:async()=>{try{return (await linkWithPopup(auth.currentUser,new GoogleAuthProvider())).user}
       catch(e){if(e.code==='auth/credential-already-in-use'){const cr=GoogleAuthProvider.credentialFromError(e);return (await signInWithCredential(auth,cr)).user}throw e}},
@@ -1027,6 +1217,7 @@ else{
     sub:(s,cb,er)=>onSnapshot(mkq(s),sn=>cb(sn.docs.map(dd)),er),
     subDoc:(c,i,cb,er)=>onSnapshot(doc(db,c,i),sn=>cb(sn.exists()?dd(sn):null),er),
     get:async(c,i)=>{const s=await getDoc(doc(db,c,i));return s.exists()?dd(s):null},
+    getAll:async s=>(await getDocs(mkq(s))).docs.map(dd),
     set:(c,i,d)=>setDoc(doc(db,c,i),d),
     upd:(c,i,d)=>updateDoc(doc(db,c,i),d),
     del:(c,i)=>deleteDoc(doc(db,c,i)),

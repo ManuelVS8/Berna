@@ -44,7 +44,7 @@ service cloud.firestore {
         && request.resource.data.e == 'activa'
         && request.resource.data.conf == false
         && request.resource.data.f.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
-        && request.resource.data.m is int && request.resource.data.m % 30 == 0
+        && request.resource.data.m is int && request.resource.data.m % 15 == 0
         && request.resource.data.d is int && request.resource.data.d >= 15 && request.resource.data.d <= 240
         && get(/databases/$(database)/documents/clientes/$(me())).data.bloq == false
         && existsAfter(/databases/$(database)/documents/ocupadas/$(request.resource.data.f + '_' + string(request.resource.data.m))));
@@ -58,7 +58,7 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
-    // Horas ocupadas (una por cada 30 min). Sin datos personales: todos pueden leerlas.
+    // Horas ocupadas (una por cada 15 min). Sin datos personales: todos pueden leerlas.
     // Solo se pueden CREAR (nunca modificar): por eso dos personas no pueden coger la misma hora.
     match /ocupadas/{slot} {
       allow read: if signedIn();
@@ -89,6 +89,16 @@ service cloud.firestore {
       allow create: if isAdmin() || (signedIn() && request.resource.data.u == me());
       allow delete: if isAdmin() || (signedIn() && resource.data.u == me());
       allow update: if isAdmin();
+    }
+
+    // Galería de trabajos: todos la ven, solo el peluquero sube o borra fotos.
+    match /galeria/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    match /galfull/{id} {
+      allow read: if true;
+      allow write: if isAdmin();
     }
 
     // Opiniones: todos leen; cada cliente crea las suyas.
