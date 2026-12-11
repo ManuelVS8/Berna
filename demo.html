@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#01255e">
+<link rel="icon" href="img/logo.png">
+<title>Berna Díaz Peluquero · Demo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f2f4f8;--sf:#fff;--ink:#0c1a36;--mut:#66708a;--line:#e7e9f2;--acc:#01255e;--acc2:#e6ecf7;--acc3:#0a3a85;--hot:#c8202f;--hot2:#fdecee;--ok:#16a34a;--ok2:#e7f6ec;--warn:#d98200;--warn2:#fff4dd;--bad:#e5484d;--bad2:#fdecec;--grad:linear-gradient(135deg,#01255e 0%,#0a3a85 100%);--r:20px;--sh:0 2px 12px rgba(12,26,54,.06)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{font-family:Inter,system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.45}
+button{font:inherit;color:inherit;cursor:pointer}
+input,textarea,select{font:inherit;color:inherit}
+h1,h2,h3,.serif{font-family:Jost,Inter,sans-serif;font-weight:800;letter-spacing:-.02em}
+.wrap{max-width:520px;margin:0 auto;min-height:100vh;padding-bottom:112px}
+.sim{background:#171a2c;color:#c9cbe0;font-size:12px;padding:6px 12px;display:flex;align-items:center;gap:8px;position:sticky;top:0;z-index:40}
+.sim b{color:#fff}.sim select{background:#2a2e48;color:#fff;border:0;border-radius:8px;padding:5px 6px;font-size:12px;margin-left:auto}
+.sim button{background:#2a2e48;border:0;color:#fff;border-radius:8px;padding:5px 9px;font-size:12px}
+.top{position:sticky;top:30px;z-index:30;display:flex;align-items:center;gap:8px;padding:12px 16px;background:rgba(242,244,248,.92);backdrop-filter:blur(12px)}
+.top h2{flex:1;margin:0;font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib{border:0;background:var(--sf);width:42px;height:42px;border-radius:14px;display:grid;place-items:center;position:relative;box-shadow:var(--sh)}
+.ib .dot{position:absolute;top:-4px;right:-4px;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:var(--hot);color:#fff;font-size:10px;font-weight:700;display:grid;place-items:center;border:2px solid var(--bg)}
+main{padding:4px 16px 16px}
+.mut{color:var(--mut)}.sm{font-size:13.5px}.xs{font-size:12px}.b{font-weight:600}
+.sec-t{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);font-weight:700;margin:24px 2px 10px}
+.card{background:var(--sf);border-radius:var(--r);padding:16px;margin-bottom:12px;box-shadow:var(--sh)}
+.card.tap{cursor:pointer;transition:transform .12s}.card.tap:active{transform:scale(.985)}
+.card.info{background:var(--acc2);box-shadow:none}
+.row{display:flex;align-items:center;gap:10px}.col{display:flex;flex-direction:column}
+.grow{flex:1;min-width:0}.gap{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.btn{border:0;border-radius:14px;padding:12px 16px;font-weight:600;background:var(--ink);color:#fff;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:transform .1s}
+.btn:active{transform:scale(.97)}
+.btn.acc{background:var(--grad);box-shadow:0 6px 16px rgba(1,37,94,.3)}.btn.ok{background:var(--ok)}.btn.bad{background:var(--bad)}
+.btn.gh{background:var(--sf);color:var(--ink);border:1.5px solid var(--line)}
+.btn.soft{background:var(--acc2);color:var(--acc)}
+.btn.full{width:100%}.btn.s{padding:8px 12px;font-size:13px;border-radius:12px}
+.btn:disabled{opacity:.45}
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;padding:4px 9px;border-radius:20px;background:var(--acc2);color:var(--acc)}
+.badge.ok{background:var(--ok2);color:var(--ok)}.badge.warn{background:var(--warn2);color:var(--warn)}.badge.bad{background:var(--bad2);color:var(--bad)}.badge.n{background:#eef0f6;color:#6b7086}
+/* entrada */
+.login{min-height:calc(100vh - 30px);background:radial-gradient(60% 40% at 95% 0%,#f6d3d7 0,transparent 70%),radial-gradient(80% 50% at 0% 25%,#dbe4f3 0,transparent 70%),var(--bg);display:flex;flex-direction:column;justify-content:center;padding:30px 24px 40px}
+.login .logo{width:74px;height:74px;border-radius:24px;background:var(--grad);color:#fff;display:grid;place-items:center;margin-bottom:22px;box-shadow:0 12px 28px rgba(1,37,94,.35)}
+.login h1{font-size:40px;line-height:1.05;margin:0 0 10px}
+.login p{color:var(--mut);margin:0 0 26px}
+.login .in{background:#fff;box-shadow:var(--sh)}
+.gbtn{background:var(--grad);color:#fff;border:0;border-radius:16px;padding:16px;width:100%;font-weight:700;display:flex;align-items:center;justify-content:center;gap:8px;font-size:16px;box-shadow:0 10px 24px rgba(1,37,94,.35)}
+.stars{color:#f5b301;letter-spacing:1px}
+/* tarjeta destacada */
+.hello{margin:4px 2px 16px}.hello h1{font-size:30px;margin:0}
+.hero{background:var(--grad);color:#fff;border-radius:26px;padding:20px;position:relative;overflow:hidden;box-shadow:0 14px 30px rgba(1,37,94,.28)}
+.hero:before{content:"";position:absolute;right:-50px;top:-70px;width:200px;height:200px;border-radius:50%;background:rgba(255,255,255,.12)}
+.hero:after{content:"";position:absolute;right:40px;bottom:-60px;width:120px;height:120px;border-radius:50%;background:rgba(200,32,47,.5)}
+.hero .lbl{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:rgba(255,255,255,.75);font-weight:600}
+.hero .t{font-family:Jost,sans-serif;font-weight:800;font-size:40px;margin:4px 0 2px;letter-spacing:-.03em}
+.hero .sub{color:rgba(255,255,255,.88)}
+.hero .btn.gh{background:rgba(255,255,255,.16);color:#fff;border-color:rgba(255,255,255,.28)}
+.hero .btn.acc{background:#fff;color:var(--acc);box-shadow:none}
+.hero .badge.ok{background:rgba(255,255,255,.2);color:#fff}
+.hero>*{position:relative;z-index:1}
+.quick{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.qa{background:var(--sf);border:0;border-radius:var(--r);padding:14px;text-align:left;box-shadow:var(--sh)}
+.qa .i{width:38px;height:38px;border-radius:12px;background:var(--acc2);color:var(--acc);display:grid;place-items:center;margin-bottom:8px;font-weight:700}
+.qa:nth-child(2) .i{background:var(--hot2);color:var(--hot)}.qa:nth-child(3) .i{background:var(--warn2);color:var(--warn)}.qa:nth-child(4) .i{background:var(--ok2);color:var(--ok)}
+/* reservar */
+.steps{display:flex;gap:6px;margin:4px 0 16px}.steps i{flex:1;height:5px;border-radius:5px;background:var(--line)}.steps i.on{background:var(--grad)}
+.svc{display:flex;gap:12px;align-items:center;background:var(--sf);border-radius:var(--r);padding:14px;margin-bottom:10px;border:2px solid transparent;width:100%;text-align:left;box-shadow:var(--sh)}
+.svc.on{border-color:var(--acc)}
+.svc .ic{width:48px;height:48px;border-radius:15px;display:grid;place-items:center;font-size:22px;flex:none}
+.svc .pr{text-align:right;flex:none}.svc .pr b{font-size:17px;display:block;color:var(--acc)}
+.days{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px;margin:0 -16px;padding-left:16px;scrollbar-width:none}
+.days::-webkit-scrollbar{display:none}
+.dc{flex:none;width:60px;border:0;background:var(--sf);border-radius:18px;padding:10px 0 8px;display:flex;flex-direction:column;align-items:center;gap:2px;box-shadow:var(--sh)}
+.dc small{font-size:11px;text-transform:uppercase;color:var(--mut);font-weight:600}.dc b{font-size:20px;font-family:Jost,sans-serif}
+.dc i{width:6px;height:6px;border-radius:50%;background:var(--ok)}.dc i.few{background:var(--warn)}.dc i.none{background:#cfd2de}
+.dc.on{background:var(--grad);color:#fff;box-shadow:0 6px 16px rgba(1,37,94,.3)}.dc.on small{color:rgba(255,255,255,.8)}.dc.on i{background:#fff}
+.slots{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.slot{border:1.5px solid var(--line);background:var(--sf);border-radius:14px;padding:12px 0;font-weight:700}
+.slot:hover{border-color:var(--acc);color:var(--acc)}
+.slot.off{background:transparent;border-style:dashed;color:#b4b8c9;font-weight:500}
+.part{font-size:12px;color:var(--mut);margin:16px 2px 8px;font-weight:700;letter-spacing:.04em}
+textarea,.in{width:100%;border:1.5px solid var(--line);border-radius:14px;padding:12px;background:var(--sf);resize:vertical}
+textarea:focus,.in:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 4px var(--acc2)}
+.sum .r{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.sum .r:last-child{border:0}
+.okmark{width:90px;height:90px;border-radius:30px;background:var(--ok);color:#fff;display:grid;place-items:center;margin:30px auto 16px;animation:pop .4s ease;box-shadow:0 12px 28px rgba(22,163,74,.35)}
+@keyframes pop{0%{transform:scale(.4);opacity:0}80%{transform:scale(1.08)}100%{transform:scale(1)}}
+.seg{display:flex;background:#eaecf4;border-radius:14px;padding:4px;margin-bottom:14px;gap:2px}
+.seg button{flex:1;border:0;background:none;padding:9px 6px;border-radius:11px;font-weight:600;color:var(--mut);font-size:13.5px}
+.seg button.on{background:var(--sf);color:var(--acc);box-shadow:0 1px 4px rgba(12,26,54,.1)}
+/* interruptores */
+.tg{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.tg:last-child{border:0}
+.sw{position:relative;width:50px;height:30px;flex:none}.sw input{opacity:0;width:0;height:0}
+.sw span{position:absolute;inset:0;border-radius:20px;background:#d5d8e5;transition:.2s}
+.sw span:before{content:"";position:absolute;width:24px;height:24px;left:3px;top:3px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.sw input:checked+span{background:var(--acc)}.sw input:checked+span:before{transform:translateX(20px)}
+.av{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;font-weight:700;color:#fff;flex:none}
+/* menú inferior flotante */
+.nav{position:fixed;bottom:12px;left:12px;right:12px;z-index:30;padding-bottom:env(safe-area-inset-bottom)}
+.nav>div{max-width:496px;margin:0 auto;display:flex;align-items:flex-end;background:rgba(255,255,255,.96);backdrop-filter:blur(12px);border-radius:24px;box-shadow:0 10px 30px rgba(12,26,54,.14);padding:6px}
+.nav button{flex:1;border:0;background:none;padding:4px 0 6px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10.5px;color:var(--mut);position:relative;font-weight:600}
+.nav .pi{display:grid;place-items:center;width:46px;height:32px;border-radius:12px;transition:.15s}
+.nav button.on{color:var(--acc)}.nav button.on .pi{background:var(--acc2)}
+.nav button.fab .pi{width:56px;height:56px;border-radius:19px;background:var(--grad);color:#fff;margin-top:-26px;box-shadow:0 10px 22px rgba(1,37,94,.42)}
+.nav button.fab.on .pi{background:var(--grad)}
+.nav .nb{position:absolute;top:0;left:calc(50% + 8px);background:var(--hot);color:#fff;font-size:10px;border-radius:9px;padding:0 5px;font-weight:700;border:2px solid #fff}
+/* hojas y avisos */
+#ov{position:fixed;inset:0;background:rgba(12,26,54,.45);z-index:50;display:none;align-items:flex-end;justify-content:center}
+#ov.on{display:flex}
+.sheet{background:var(--bg);width:100%;max-width:520px;border-radius:28px 28px 0 0;padding:10px 18px 28px;max-height:88vh;overflow-y:auto;animation:up .25s ease}
+.sheet:before{content:"";display:block;width:42px;height:5px;border-radius:5px;background:#d5d8e5;margin:0 auto 14px}
+.sheet h3{margin:0 0 6px;font-size:21px}
+@keyframes up{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+#toasts{position:fixed;top:86px;left:0;right:0;z-index:60;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none;padding:0 16px}
+.toast{background:var(--ink);color:#fff;padding:12px 16px;border-radius:16px;font-size:14px;max-width:480px;box-shadow:0 10px 28px rgba(12,26,54,.3);animation:up .25s ease}
+.ni{display:flex;gap:10px;padding:12px;border-radius:16px;background:var(--sf);margin-bottom:8px;cursor:pointer;box-shadow:var(--sh)}
+.ni.new{box-shadow:inset 4px 0 0 var(--acc),var(--sh)}
+.starsel{display:flex;gap:6px;justify-content:center;margin:12px 0}
+.starsel button{border:0;background:none;font-size:40px;color:#d5d8e5;padding:0}.starsel button.on{color:#f5b301}
+/* agenda del peluquero */
+.tl{position:relative;margin-left:52px}
+.tl .lb{position:absolute;left:-52px;font-size:12px;color:var(--mut);transform:translateY(-7px);font-weight:600}
+.tl .gl{position:absolute;left:0;right:0;border-top:1px dashed var(--line)}
+.fs{position:absolute;left:0;right:0;border:0;background:none;color:#b4b8c9;font-size:13px;text-align:left;padding-left:12px;border-radius:12px}
+.fs:hover{color:var(--acc);background:var(--acc2)}
+.ap{position:absolute;left:0;right:0;border:0;border-left:4px solid var(--acc);border-radius:12px 14px 14px 12px;padding:8px 12px;text-align:left;overflow:hidden;color:var(--ink);display:flex;flex-direction:column}
+.ap b{font-size:14px}.ap span{font-size:12px;opacity:.75}
+.ap.c0{border-left-color:#01255e}.ap.c1{border-left-color:#c8202f}.ap.c2{border-left-color:#e0479e}.ap.c3{border-left-color:#d98200}.ap.c4{border-left-color:#2b8be6}
+.ap.done{opacity:.55}.ap.ns{background:var(--bad2)!important;border-left-color:var(--bad)!important;text-decoration:line-through}
+.bk{position:absolute;left:0;right:0;border-radius:12px;background:repeating-linear-gradient(45deg,#e6eaf2,#e6eaf2 6px,#f2f4f8 6px,#f2f4f8 12px);border:0;color:var(--mut);font-size:12px;font-weight:600}
+.brk{margin:10px 0 18px;text-align:center;font-size:12px;color:var(--mut)}
+.kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.kpi{background:var(--sf);border-radius:var(--r);padding:14px;box-shadow:var(--sh)}.kpi b{font-family:Jost,sans-serif;font-weight:800;font-size:26px;display:block}
+.bars{display:flex;align-items:flex-end;gap:6px;height:120px;margin-top:8px}
+.bars div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px}
+.bars i{width:100%;border-radius:8px 8px 4px 4px;background:linear-gradient(180deg,#0a3a85,#01255e);min-height:4px}
+.bars small{font-size:10px;color:var(--mut)}
+.lr{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}.lr:last-child{border:0}
+.pbar{height:8px;border-radius:8px;background:var(--line);overflow:hidden;margin-top:6px}.pbar i{display:block;height:100%;background:var(--grad)}
+.empty{text-align:center;padding:26px 10px;color:var(--mut)}
+.c0{background:#e6ecf7}.c1{background:#fff0eb}.c2{background:#fdeaf3}.c3{background:#fff4dd}.c4{background:#e5f3ff}
+.pick{display:flex;flex-direction:column;gap:8px}
+.pick button{display:flex;align-items:center;gap:12px;text-align:left;border:2px solid var(--line);background:var(--sf);border-radius:16px;padding:12px 14px}
+.pick button.on{border-color:var(--acc);background:var(--acc2)}
+.pick button .e{font-size:22px;width:28px;text-align:center}
+
+/* ===== identidad Berna Díaz: azul marino del cartel + poste de barbero ===== */
+:root{--fs:1;--pole:repeating-linear-gradient(-45deg,#01255e 0 9px,#fff 9px 18px,#c8202f 18px 27px,#fff 27px 36px)}
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:5px;background:var(--pole);z-index:80}
+.hero .t{letter-spacing:-.01em}
+.login{padding:0!important;justify-content:flex-start!important;background:var(--bg)!important}
+.wrap:has(.login){max-width:none;padding-bottom:0}
+.lpane{padding:30px 24px 6px}.lpane img{display:block;width:100%;max-width:330px;height:auto}
+.lform{padding:18px 24px 40px;max-width:520px;width:100%}
+.login h1{font-size:calc(34px*var(--fs))}
+.login .in:focus{border-color:var(--acc)}
+.top h2{font-weight:700}
+@media(min-width:900px){
+  body::before{display:none}
+  .login{flex-direction:row!important;min-height:100vh}
+  .lpane{flex:1.15;background:var(--acc);display:flex;align-items:center;justify-content:center;padding:60px;position:relative}
+  .lpane img{max-width:520px}
+  .lpane:after{content:"";position:absolute;top:0;bottom:0;right:0;width:14px;background:var(--pole)}
+  .lform{flex:1;display:flex;flex-direction:column;justify-content:center;padding:60px;margin:0 auto}
+  .lform .gbtn,.lform .btn{max-width:420px}.lform .in{max-width:420px}
+  .lform div[style*="position:relative"]{max-width:420px}
+  .wrap:not(:has(.login)){margin-left:256px;max-width:none;padding-bottom:48px}
+  .top{max-width:900px;margin:0 auto;padding:18px 32px}
+  main{max-width:900px;margin:0 auto;padding:6px 32px 24px}
+  .nav{top:0;bottom:0;left:0;right:auto;width:256px;padding:0;background:var(--acc);display:flex;flex-direction:column}
+  .nav:empty{display:none}
+  .nav:before{content:"";display:block;height:96px;margin:22px 18px 14px;background:url(img/logo.png) center/contain no-repeat}
+  .nav:after{content:"";position:absolute;top:0;bottom:0;right:0;width:10px;background:var(--pole)}
+  .nav>div{flex-direction:column;align-items:stretch;max-width:none;margin:0;background:none;box-shadow:none;border-radius:0;padding:8px 20px 8px 14px;gap:4px;backdrop-filter:none}
+  .nav button{flex:none;flex-direction:row;justify-content:flex-start;gap:12px;padding:11px 14px;border-radius:12px;color:#c5d1e8;font-size:calc(15px*var(--fs));text-align:left}
+  .nav button:hover{background:rgba(255,255,255,.08);color:#fff}
+  .nav .pi,.nav button.on .pi{background:none;width:26px;height:26px}
+  .nav button.on{background:rgba(255,255,255,.14);color:#fff}
+  .nav button.fab{background:var(--hot);color:#fff;order:-1;margin-bottom:10px;box-shadow:none}
+  .nav button.fab .pi,.nav button.fab.on .pi{width:26px;height:26px;margin:0;background:none;box-shadow:none}
+  .nav .nb{position:static;margin-left:auto;border-color:var(--acc)}
+  body:not(:has(#nav>div)) .nav{display:none}
+  #ov{align-items:center}.sheet{max-width:480px;border-radius:24px;max-height:86vh}.sheet:before{display:none}
+  .quick{grid-template-columns:repeat(4,1fr)}.kpis{grid-template-columns:repeat(4,1fr)}
+  .slots{grid-template-columns:repeat(6,1fr)}
+  .days{margin:0}
+  #toasts{top:24px}
+}
+</style>
+</head>
+<body>
+<div class="sim">🧪 <span><b>SIMULACRO</b> · datos de prueba</span>
+  <select id="who" onchange="switchUser(this.value)"></select>
+  <button onclick="ayuda()">?</button><button onclick="init()">↺</button>
+</div>
+<div class="wrap" id="wrap"></div>
+<nav class="nav" id="nav"></nav>
+<div id="ov" onclick="if(event.target===this)closeSheet()"></div>
+<div id="toasts"></div>
+
+<script>
+/* ================= utilidades ================= */
+const $=s=>document.querySelector(s);
+const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const toH=m=>`${pad(Math.floor(m/60))}:${pad(m%60)}`;
+const dObj=f=>new Date(f+'T12:00');
+const fmt=f=>dObj(f).toLocaleDateString('es-ES',{weekday:'short',day:'numeric',month:'short'}).replace(/\./g,'');
+const fmtC=f=>{const s=fmtL(f);return s[0].toUpperCase()+s.slice(1)};
+const fmtL=f=>dObj(f).toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'});
+const TODAY=ymd(new Date());
+const dd=f=>Math.round((dObj(f)-dObj(TODAY))/864e5);
+const rel=f=>{const n=dd(f);return n===0?'hoy':n===1?'mañana':n===-1?'ayer':n>0?`en ${n} días`:`hace ${-n} días`};
+const ago=n=>{const d=new Date();d.setDate(d.getDate()-n);return ymd(d)};
+const OPEN=d=>d.getDay()>1; // martes a sábado
+function openDays(n,dir){const a=[],d=new Date();if(dir<0)d.setDate(d.getDate()-1);while(a.length<n){if(OPEN(d))a.push(ymd(d));d.setDate(d.getDate()+dir)}return a}
+const D=openDays(14,1),P=openDays(8,-1);
+const BL=[[600,840],[990,1200]]; // 10:00-14:00 · 16:30-20:00
+const SLOTS=BL.flatMap(([a,b],i)=>{const r=[];for(let m=a;m<b;m+=30)r.push({m,b:i});return r});
+const steps=min=>Math.ceil(min/30);
+const nowMin=()=>{const d=new Date();return d.getHours()*60+d.getMinutes()};
+const ACT=['activa','ofrecida'];
+const COL=['#01255e','#ff6b4a','#2b8be6','#d98200','#e0479e','#16a34a','#0891b2'];
+
+const I={add:'<path d="M12 5v14M5 12h14"/>',bolt:'<path d="M13 3 4 14h7l-1 7 9-11h-7z"/>',home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',plus:'<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',cal:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',swap:'<path d="M4 8h14l-4-4M20 16H6l4 4"/>',user:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/>',bell:'<path d="M6 16v-5a6 6 0 1 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>',chart:'<path d="M5 20V11M11 20V5M17 20v-6M3 20h18"/>',users:'<circle cx="9" cy="8" r="3.5"/><path d="M2 20c.8-3.5 3.5-5 7-5s6.2 1.5 7 5M16 4.5a3.5 3.5 0 0 1 0 7M18 15c2 .6 3.4 2.2 4 5"/>',msg:'<path d="M4 5h16v11H8l-4 4z"/>',gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',back:'<path d="M15 5l-7 7 7 7"/>',clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',pin:'<path d="M12 21s7-6 7-12a7 7 0 0 0-14 0c0 6 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/>',check:'<path d="M5 12l5 5 9-10"/>',send:'<path d="M4 12l16-8-6 16-2-7z"/>',scis:'<circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.5 8.5 20 20M8.5 15.5 20 4"/>',wa:'<path d="M4 20l1.4-4A8 8 0 1 1 8 18.6z"/><path d="M9 9c0 3 3 6 6 6l1.2-1.6-2-1-1 .8c-1-.4-2-1.4-2.4-2.4l.8-1-1-2z"/>',phone:'<path d="M5 3h4l2 5-2.5 1.5a11 11 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 5a2 2 0 0 1 2-2z"/>',x:'<path d="M6 6l12 12M18 6 6 18"/>'};
+const ic=(n,s=22)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${I[n]}</svg>`;
+const G='<svg width="20" height="20" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>';
+
+/* ================= estado ================= */
+let S;
+const svc=id=>S.sv.find(s=>s.id===id);
+const cita=id=>S.citas.find(c=>c.id===id);
+const key=o=>o.f+String(o.m).padStart(4,'0');
+const U=id=>S.users[id];
+const isA=()=>S.me==='admin';
+const first=u=>U(u).n.split(' ')[0];
+const av=(u,s=42)=>`<div class="av" style="width:${s}px;height:${s}px;background:${U(u).col};font-size:${s/2.6}px">${esc(U(u).n[0])}</div>`;
+const lbl=c=>`${fmt(c.f)} · ${toH(c.m)}`;
+const fut=c=>ACT.includes(c.e)&&dd(c.f)>=0;
+const cmp=(a,b)=>(a.f+pad(a.m)).localeCompare(b.f+pad(b.m));
+
+function init(){
+  let cid=1;
+  const mk=(u,sv,f,h,e='activa',x={})=>({id:cid++,u,sv,f,m:+h.split(':')[0]*60+ +h.split(':')[1],e,conf:false,nota:'',...x});
+  const users={
+    ana:{n:'Ana García',tel:'600111222',notas:'Prefiere tijera. Sensible al tinte con amoniaco.'},
+    luis:{n:'Luis Romero',tel:'600333444',notas:''},
+    marta:{n:'Marta Díaz',tel:'600555666',notas:'Siempre viene con su hija.'},
+    carmen:{n:'Carmen Ruiz',tel:'600777888',notas:''},
+    pepe:{n:'Pepe Márquez',tel:'600999000',notas:''},
+    jose:{n:'José Vega',tel:'611222333',notas:''},
+    rocio:{n:'Rocío León',tel:'622333444',notas:''},
+    paco:{n:'Paco Ortiz',tel:'633444555',notas:''}};
+  Object.keys(users).forEach((k,i)=>Object.assign(users[k],{col:COL[i%COL.length],ns:0,bloq:false,ci:{adelantar:false,avisos:true,record:true,espera:true}}));
+  users.pepe.ns=1;
+  S={me:null,st:[],nid:100,bk:{},ct:'prox',q:'',day:D[0],
+    cfg:{name:'Berna Díaz Peluquero',dir:'C. Mantua, 1, 21700 La Palma del Condado, Huelva',tel:'662928335',max:2,pol:'Puedes anular o cambiar tu cita gratis hasta 2 horas antes. Si faltas 2 veces sin avisar, no podrás reservar online.'},
+    sv:[{id:'corte',n:'Corte de pelo',m:30,p:14,e:'✂️',d:'Lavado y corte a tijera o máquina'},
+        {id:'barba',n:'Corte + barba',m:45,p:20,e:'🧔',d:'Corte completo y arreglo de barba'},
+        {id:'tinte',n:'Tinte',m:90,p:38,e:'🎨',d:'Color completo con lavado y secado'},
+        {id:'peinado',n:'Lavar y peinar',m:30,p:16,e:'💇',d:'Lavado, secado y peinado'},
+        {id:'nino',n:'Corte infantil',m:30,p:10,e:'🧒',d:'Hasta 12 años'}],
+    users,
+    citas:[
+      mk('paco','corte',ago(45),'11:00','completada',{rated:true}),
+      mk('ana','corte',P[5],'11:00','completada',{rated:true}),
+      mk('ana','peinado',P[1],'17:00','completada'),
+      mk('luis','barba',P[3],'12:00','completada',{rated:true}),
+      mk('pepe','corte',P[2],'10:30','noshow'),
+      mk('marta','tinte',P[4],'16:30','completada',{rated:true}),
+      mk('carmen','peinado',P[0],'18:00','completada',{rated:true}),
+      mk('carmen','barba',D[0],'10:30'),
+      mk('pepe','corte',D[0],'12:00'),
+      mk('jose','barba',D[0],'17:00',undefined,{conf:true}),
+      mk('rocio','tinte',D[0],'18:00'),
+      mk('marta','corte',D[1],'10:00',undefined,{conf:true}),
+      mk('luis','tinte',D[1],'17:00'),
+      mk('ana','corte',D[3],'11:00'),
+      mk('luis','corte',D[6],'12:00'),
+      mk('jose','corte',D[2],'10:00'),mk('rocio','peinado',D[2],'10:30'),mk('pepe','barba',D[2],'11:00'),
+      mk('marta','nino',D[4],'17:30')],
+    bloq:[{f:D[0],m:810}],
+    espera:[{id:90,u:'carmen',f:D[1],sv:'corte'}],
+    huecos:[],log:[],anuncio:null,
+    resenas:[{u:'luis',s:5,t:'Rapidísimo y muy buen corte.',f:P[3]},{u:'marta',s:5,t:'El tinte quedó genial, muy profesionales.',f:P[4]},{u:'carmen',s:4,t:'Muy amables. A veces hay que esperar un poco.',f:P[0]},{u:'ana',s:5,t:'Siempre salgo encantada.',f:P[5]}],
+    notifs:{admin:[]}};
+  Object.keys(users).forEach(k=>S.notifs[k]=[]);
+  $('#who').innerHTML=`<option value="">🚪 Pantalla de entrada</option>`+['ana','luis','marta'].map(u=>`<option value="${u}">👤 ${users[u].n}</option>`).join('')+`<option value="admin">✂️ Peluquero (admin)</option>`;
+  switchUser('');
+}
+
+/* ================= navegación (botón Atrás tipo migas) ================= */
+const cur=()=>S.st[S.st.length-1];
+function go(v,p={}){S.st.push({v,p});render();scrollTo(0,0)}
+function back(){if($('#ov').classList.contains('on')){closeSheet();return true}if(S.st.length>1){S.st.pop();render();return true}return false}
+function tab(v){const r=S.st[0];S.st=v===r.v?[r]:[r,{v,p:{}}];render();scrollTo(0,0)}
+history.pushState({g:1},'');
+addEventListener('popstate',()=>{if(back())history.pushState({g:1},'')});
+function switchUser(u){S.me=u||null;closeSheet();S.st=[{v:!u?'login':u==='admin'?'agenda':'home',p:{}}];$('#who').value=u;render()}
+
+/* ================= agenda: huecos ================= */
+function busy(f,ex=[]){const s=new Set();S.citas.forEach(c=>{if(c.f===f&&ACT.includes(c.e)&&!ex.includes(c.id))for(let k=0;k<steps(svc(c.sv).m);k++)s.add(c.m+30*k)});S.bloq.forEach(b=>{if(b.f===f)s.add(b.m)});return s}
+function fits(f,m,min,ex=[]){if(f===TODAY&&m<=nowMin())return false;const b=BL.find(([a,z])=>m>=a&&m<z);if(!b)return false;const bs=busy(f,ex);for(let k=0;k<steps(min);k++){const mm=m+30*k;if(mm>=b[1]||bs.has(mm))return false}return true}
+const freeSlots=(f,min)=>SLOTS.filter(s=>fits(f,s.m,min));
+const pending=u=>S.citas.filter(c=>c.u===u&&fut(c)).length;
+
+/* ================= UI: toasts, hojas, avisos ================= */
+function toast(t){const e=document.createElement('div');e.className='toast';e.innerHTML=t;$('#toasts').appendChild(e);setTimeout(()=>e.remove(),3400)}
+function sheet(h){$('#ov').innerHTML=`<div class="sheet">${h}</div>`;$('#ov').classList.add('on')}
+function closeSheet(){$('#ov').classList.remove('on');$('#ov').innerHTML=''}
+function notify(u,t,cat,goTo){
+  if(u!=='admin'&&cat&&!U(u).ci[cat])return false;
+  S.notifs[u].unshift({id:S.nid++,t,go:goTo,read:false,f:Date.now()});
+  if(u===S.me){toast('🔔 '+esc(t));render()}
+  return true;
+}
+function bell(){
+  const l=S.notifs[S.me];
+  sheet(`<h3>Avisos</h3><p class="mut sm">Así llegarían como notificación al móvil.</p>`+(l.length?l.map(n=>`<div class="ni ${n.read?'':'new'}" onclick="openN(${n.id})"><div class="grow sm">${esc(n.t)}</div>${n.go?'<span class="mut">›</span>':''}</div>`).join(''):'<div class="empty">No tienes avisos</div>')+
+  `<div class="gap"><button class="btn gh grow" onclick="S.notifs[S.me].forEach(n=>n.read=true);closeSheet();render()">Marcar todo como leído</button></div>`);
+}
+function openN(id){const n=S.notifs[S.me].find(x=>x.id===id);n.read=true;closeSheet();if(n.go)navTo(n.go);else render()}
+function navTo(g){
+  const pre={hueco:['huecos'],book2:['book'],cita:['citas'],cli:['clientes']};
+  if(g.v==='book2'){S.bk={sv:g.p.sv,f:g.p.f}}
+  S.st=[S.st[0]];(pre[g.v]||[]).forEach(v=>S.st.push({v,p:{}}));
+  if(g.v!==S.st[0].v)S.st.push({v:g.v,p:g.p||{}});
+  render();scrollTo(0,0);
+}
+
+/* ================= render ================= */
+const CTABS=[['home','home','Inicio'],['book','add','Reservar'],['citas','cal','Mis citas'],['huecos','clock','Adelantar'],['perfil','user','Perfil']];
+const ATABS=[['agenda','cal','Agenda'],['clientes','users','Clientes'],['resumen','chart','Resumen'],['mensajes','msg','Mensajes'],['ajustes','gear','Ajustes']];
+const TITLES={home:'',book:'Nueva cita',book2:'Elige día y hora',book3:'Confirmar',ok:'',citas:'Mis citas',cita:'Tu cita',huecos:'Adelantar mi cita',hueco:'Hora libre',perfil:'Perfil',agenda:'Agenda',clientes:'Clientes',cli:'Ficha de cliente',resumen:'Resumen',mensajes:'Mensajes',ajustes:'Ajustes'};
+
+function autoClose(){const now=nowMin();S.citas.forEach(c=>{if(ACT.includes(c.e)&&(dd(c.f)<0||(c.f===TODAY&&c.m+svc(c.sv).m<=now))){c.e='completada';c.autoDone=true;notify(c.u,`¿Qué tal tu ${svc(c.sv).n.toLowerCase()}? Valora tu visita ⭐`,'avisos',{v:'citas'})}})}
+function render(){
+  if(S.me)autoClose();
+  const c=cur(),v=c.v;
+  if(v==='login'){$('#wrap').innerHTML=vLogin();$('#nav').innerHTML='';return}
+  const un=S.notifs[S.me].filter(n=>!n.read).length;
+  const top=`<div class="top">${S.st.length>1?`<button class="ib" onclick="back()" aria-label="Atrás">${ic('back')}</button>`:''}<h2>${v==='home'?esc(S.cfg.name):TITLES[v]}</h2><button class="ib" onclick="bell()" aria-label="Avisos">${ic('bell')}${un?`<span class="dot">${un}</span>`:''}</button></div>`;
+  const V={home:vHome,book:vBook,book2:vBook2,book3:vBook3,ok:vOk,citas:vCitas,cita:vCita,huecos:vHuecos,hueco:vHueco,perfil:vPerfil,agenda:vAgenda,clientes:vClientes,cli:vCli,resumen:vResumen,mensajes:vMensajes,ajustes:vAjustes};
+  $('#wrap').innerHTML=top+`<main>${V[v](c.p)}</main>`;
+  const tabs=isA()?ATABS:CTABS;
+  const act=[...S.st].reverse().find(e=>tabs.some(t=>t[0]===e.v))?.v||S.st[0].v;
+  const map={book2:'book',book3:'book',hueco:'huecos',cita:'citas',cli:'clientes'};
+  const on=map[v]&&!tabs.some(t=>t[0]===v)?map[v]:act;
+  const openChats=isA()?0:advHuecos(S.me).length;
+  $('#nav').innerHTML=`<div>${tabs.map(([id,i,l])=>`<button class="${on===id?'on':''} ${id==='book'&&!isA()?'fab':''}" onclick="tab('${id}')"><span class="pi">${ic(i,id==='book'&&!isA()?26:22)}</span>${l}${id==='huecos'&&openChats?`<span class="nb">${openChats}</span>`:''}</button>`).join('')}</div>`;
+  const ch=document.querySelector('.chat');if(ch)ch.lastElementChild?.scrollIntoView({block:'end'});
+}
+
+/* ================= CLIENTE ================= */
+function rating(){const r=S.resenas;return r.length?(r.reduce((a,x)=>a+x.s,0)/r.length).toFixed(1):'–'}
+function vLogin(){
+  return `<div class="login"><aside class="lpane"><img src="img/logo.png" alt="Berna Díaz Peluquería"></aside><section class="lform">
+  <h1>Reserva tu cita</h1>
+  <p>Reserva tu cita en segundos, sin llamadas.<br><span class="stars">★★★★★</span> ${rating()} · ${S.resenas.length} opiniones</p>
+  <label class="xs" style="color:var(--mut);font-weight:700;letter-spacing:.06em">¿CÓMO TE LLAMAS?</label>
+  <input id="nm" class="in" maxlength="30" autocomplete="name" placeholder="Nombre y apellido" style="margin:8px 0 12px;font-size:17px;padding:15px" onkeydown="if(event.key==='Enter')enter()">
+  <button class="gbtn" onclick="enter()">Entrar ${ic('back',18).replace('M15 5l-7 7 7 7','M9 5l7 7-7 7')}</button>
+  <p class="xs" style="margin:16px 0 0;text-align:center;color:var(--mut)">No hace falta cuenta ni contraseña. Este móvil recordará tu nombre.<br>Solo usamos tu nombre (y tu teléfono, si lo das) para gestionar tus citas.</p></section></div>`;
+}
+const norm=t=>t.trim().replace(/\s+/g,' ').toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase());
+function enter(){
+  const n=norm($('#nm').value);
+  if(n.length<2){toast('Escribe tu nombre para entrar');$('#nm').focus();return}
+  let u=Object.keys(S.users).find(k=>U(k).n.toLowerCase()===n.toLowerCase());
+  if(!u){u='c'+S.nid++;S.users[u]={n,tel:'',notas:'',col:COL[S.nid%COL.length],ns:0,bloq:false,ci:{adelantar:false,avisos:true,record:true,espera:true}};S.notifs[u]=[];notify('admin',`Nuevo cliente: ${n}`,null,{v:'cli',p:{u}})}
+  try{localStorage.setItem('berna_nombre',n)}catch(e){}
+  switchUser(u);toast(`¡Hola, ${esc(first(u))}!`);
+}
+function salir(){try{localStorage.removeItem('berna_nombre')}catch(e){}switchUser('')}
+function nextCita(u){return S.citas.filter(c=>c.u===u&&fut(c)).sort(cmp)[0]}
+function vHome(){
+  const me=U(S.me),n=nextCita(S.me);
+  const last=S.citas.filter(c=>c.u===S.me&&c.e==='completada').sort(cmp).pop();
+  const esp=S.espera.filter(w=>w.u===S.me);
+  let h=`<div class="hello"><div class="mut">Hola,</div><h1>${esc(first(S.me))} 👋</h1></div>`;
+  if(n){const s=svc(n.sv);
+    h+=`<div class="hero"><div class="lbl">Tu próxima cita · ${rel(n.f)}</div><div class="t">${toH(n.m)}</div><div class="sub">${fmtL(n.f)}<br>${s.e} ${s.n} · ${s.m} min · ${s.p} €</div>
+    <div class="gap">${n.conf?`<span class="badge ok">${ic('check',14)} Asistencia confirmada</span>`:n.rem?`<button class="btn acc s" onclick="confirmar(${n.id})">${ic('check',16)} Confirmo que voy</button>`:''}
+    <button class="btn gh s" onclick="calSheet(${n.id})">${ic('cal',16)} Al calendario</button>${n.rem&&!n.conf?`<button class="btn gh s" onclick="anular(${n.id})">No puedo ir</button>`:`<button class="btn gh s" onclick="go('cita',{id:${n.id}})">Cambiar o anular</button>`}</div></div>`;
+  } else h+=`<div class="hero"><div class="lbl">Sin citas pendientes</div><div class="t" style="font-size:28px">¿Te toca ya?</div><div class="gap"><button class="btn acc" onclick="tab('book')">${ic('plus',18)} Reservar cita</button></div></div>`;
+  if(n&&modeOf(S.me)==='off')h+=`<div class="card" style="margin-top:12px"><b class="sm">¿Te vendría bien antes?</b><div class="xs mut">Si alguien anula una hora anterior a la tuya, te avisamos y tú decides si la adelantas.</div><div class="gap"><button class="btn acc s grow" onclick="setAdv('avisar')">🔔 Sí, avisarme</button></div></div>`;
+  if(me.bloq)h+=`<div class="card" style="background:var(--bad2);margin-top:12px"><b>Reservas online bloqueadas</b><div class="sm">Has faltado a varias citas sin avisar. Llama al ${telF()} para desbloquearlo.</div></div>`;
+  if(S.anuncio)h+=`<div class="card" style="margin-top:12px;border-left:4px solid var(--acc)"><div class="xs mut">📣 Aviso de la peluquería · ${fmt(S.anuncio.f)}</div><div style="margin-top:4px">${esc(S.anuncio.t)}</div></div>`;
+  h+=`<div class="sec-t">Accesos rápidos</div><div class="quick">
+    ${last?`<button class="qa" onclick="repeat('${last.sv}')"><div class="i">↻</div><b>Repetir</b><div class="xs mut">${svc(last.sv).n}</div></button>`:`<button class="qa" onclick="tab('book')"><div class="i">${ic('plus',18)}</div><b>Reservar</b><div class="xs mut">Elige servicio</div></button>`}
+    <button class="qa" onclick="tab('huecos')"><div class="i">${ic('clock',18)}</div><b>Adelantar cita</b><div class="xs mut">${advHuecos(S.me).length?advHuecos(S.me).length+' hora(s) libre(s) antes':({off:'Desactivado',avisar:'🔔 Te avisamos'})[modeOf(S.me)]}</div></button>
+    <button class="qa" onclick="reviews()"><div class="i">★</div><b>${rating()} de 5</b><div class="xs mut">${S.resenas.length} opiniones</div></button>
+    <button class="qa" onclick="contacto()"><div class="i">${ic('phone',18)}</div><b>Contactar</b><div class="xs mut">${telF()}</div></button></div>`;
+  if(esp.length)h+=`<div class="sec-t">Lista de espera</div>`+esp.map(w=>`<div class="card row"><div class="grow"><b>${fmtL(w.f)}</b><div class="sm mut">${svc(w.sv).n} · te avisamos si se libera un hueco</div></div><button class="btn gh s" onclick="leaveW(${w.id})">Salir</button></div>`).join('');
+  h+=`<div class="sec-t">Dónde estamos</div><div class="card" style="padding:0;overflow:hidden">
+    <iframe title="Mapa" src="https://www.google.com/maps?q=${encodeURIComponent(S.cfg.dir)}&output=embed" style="width:100%;height:200px;border:0;display:block" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
+    <div style="padding:14px 16px"><div class="row sm">${ic('pin',18)}<div class="grow">${esc(S.cfg.dir)}</div></div>
+    <div class="row sm" style="margin-top:8px">${ic('clock',18)}<div>Martes a sábado · 10:00–14:00 y 16:30–20:00</div></div>
+    <div class="gap"><button class="btn acc grow" onclick="window.open('https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(S.cfg.dir))">${ic('pin',18)} Cómo llegar</button><button class="btn gh" onclick="location.href='tel:+34${S.cfg.tel}'">${ic('phone',18)}</button><button class="btn gh" onclick="window.open('https://wa.me/34${S.cfg.tel}')">${ic('wa',18)}</button></div></div></div>`;
+  return h;
+}
+const telF=()=>S.cfg.tel.replace(/(\d{3})(\d{2})(\d{2})(\d{2})/,'$1 $2 $3 $4');
+function contacto(){sheet(`<h3>${esc(S.cfg.name)}</h3><p class="mut sm">${telF()}</p><button class="btn full" onclick="location.href='tel:+34${S.cfg.tel}'">${ic('phone',18)} Llamar</button><button class="btn gh full" style="margin-top:8px" onclick="window.open('https://wa.me/34${S.cfg.tel}')">${ic('wa',18)} WhatsApp</button><button class="btn gh full" style="margin-top:8px" onclick="window.open('https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(S.cfg.dir))">${ic('pin',18)} Cómo llegar</button>`)}
+function reviews(){
+  sheet(`<h3><span class="stars">★</span> ${rating()} · ${S.resenas.length} opiniones</h3><p class="mut sm">Solo pueden opinar clientes que han venido.</p>`+
+  S.resenas.slice().reverse().map(r=>`<div class="card"><div class="row">${av(r.u,32)}<div class="grow"><b class="sm">${esc(first(r.u))}</b><div class="xs mut">${fmt(r.f)}</div></div><span class="stars">${'★'.repeat(r.s)}${'☆'.repeat(5-r.s)}</span></div>${r.t?`<div class="sm" style="margin-top:8px">${esc(r.t)}</div>`:''}</div>`).join(''));
+}
+function repeat(sv){S.bk={sv};S.st=[S.st[0],{v:'book',p:{}},{v:'book2',p:{}}];render()}
+
+function vBook(){
+  if(U(S.me).bloq)return `<div class="empty"><h3>Reservas bloqueadas</h3>Llama a la peluquería para desbloquearlo.</div>`;
+  if(pending(S.me)>=S.cfg.max)return `<div class="card"><b>Ya tienes ${S.cfg.max} citas pendientes</b><div class="sm mut" style="margin-top:4px">Es el máximo para que nadie acapare la agenda. Anula o cambia una para reservar otra.</div><div class="gap"><button class="btn gh" onclick="tab('citas')">Ver mis citas</button></div></div>`;
+  return `<div class="steps"><i class="on"></i><i></i><i></i></div><p class="mut" style="margin-top:0">¿Qué te hacemos?</p>`+
+  S.sv.map((s,i)=>`<button class="svc ${S.bk.sv===s.id?'on':''}" onclick="S.bk={sv:'${s.id}'};go('book2')"><div class="ic c${i%5}">${s.e}</div><div class="grow"><b>${esc(s.n)}</b><div class="xs mut">${esc(s.d)}</div></div><div class="pr"><b>${s.p} €</b><span class="xs mut">${s.m} min</span></div></button>`).join('');
+}
+function vBook2(){
+  const s=svc(S.bk.sv);if(!s){return vBook()}
+  if(!S.bk.f)S.bk.f=D.find(f=>freeSlots(f,s.m).length)||D[0];
+  const f=S.bk.f,fr=freeSlots(f,s.m);
+  const chips=D.map(d=>{const n=freeSlots(d,s.m).length;const o=dObj(d);return `<button class="dc ${d===f?'on':''}" onclick="S.bk.f='${d}';render()"><small>${o.toLocaleDateString('es-ES',{weekday:'short'}).replace('.','')}</small><b>${o.getDate()}</b><i class="${n===0?'none':n<4?'few':''}"></i></button>`}).join('');
+  const grid=i=>`<div class="slots">${SLOTS.filter(x=>x.b===i).map(x=>fits(f,x.m,s.m)?`<button class="slot" onclick="S.bk.m=${x.m};go('book3')">${toH(x.m)}</button>`:`<button class="slot off" onclick="waitSheet('${f}')">${toH(x.m)}</button>`).join('')}</div>`;
+  return `<div class="steps"><i class="on"></i><i class="on"></i><i></i></div>
+  <div class="card row" style="padding:12px"><span style="font-size:22px">${s.e}</span><div class="grow"><b>${esc(s.n)}</b><div class="xs mut">${s.m} min · ${s.p} €</div></div><button class="btn gh s" onclick="back()">Cambiar</button></div>
+  <div class="days">${chips}</div><div class="xs mut">● muchos huecos &nbsp; <span style="color:var(--warn)">●</span> pocos &nbsp; <span style="color:#bbb">●</span> completo</div>
+  <h3 style="margin:16px 0 0">${fmtC(f)}</h3>
+  ${fr.length?`<div class="part">MAÑANA</div>${grid(0)}<div class="part">TARDE</div>${grid(1)}<p class="xs mut">Las horas punteadas están ocupadas. Tócalas para apuntarte a la lista de espera.</p>`
+  :`<div class="card" style="margin-top:12px;text-align:center"><b>Este día está completo</b><div class="sm mut" style="margin:4px 0 10px">Te avisamos al momento si alguien anula.</div><button class="btn acc" onclick="joinW('${f}')">🔔 Avisarme si hay hueco</button></div>`}`;
+}
+function waitSheet(f){sheet(`<h3>Hora ocupada</h3><p class="sm">¿Quieres que te avisemos si se libera un hueco el <b>${fmtL(f)}</b>? El primero que reserve se lo queda.</p><div class="gap"><button class="btn gh grow" onclick="closeSheet()">No, gracias</button><button class="btn acc grow" onclick="closeSheet();joinW('${f}')">🔔 Avisarme</button></div>`)}
+function joinW(f){if(S.espera.some(w=>w.u===S.me&&w.f===f)){toast('Ya estás en la lista de espera de ese día');return}S.espera.push({id:S.nid++,u:S.me,f,sv:S.bk.sv});toast('🔔 Te avisaremos si se libera un hueco');render()}
+function leaveW(id){S.espera=S.espera.filter(w=>w.id!==id);toast('Has salido de la lista de espera');render()}
+function vBook3(){
+  const s=svc(S.bk.sv),{f,m}=S.bk;
+  return `<div class="steps"><i class="on"></i><i class="on"></i><i class="on"></i></div>
+  <div class="card sum"><div class="r"><span class="mut">Servicio</span><b>${s.e} ${esc(s.n)}</b></div><div class="r"><span class="mut">Día</span><b>${fmtC(f)}</b></div><div class="r"><span class="mut">Hora</span><b>${toH(m)} – ${toH(m+s.m)}</b></div><div class="r"><span class="mut">Precio</span><b>${s.p} € <span class="xs mut">(pagas en el local)</span></b></div></div>
+  <div class="part">NOTA PARA EL PELUQUERO (opcional)</div><textarea id="nota" maxlength="140" placeholder="Ej.: quiero probar un degradado">${esc(S.bk.nota||'')}</textarea>
+  <div class="card xs mut" style="margin-top:12px">ℹ️ ${esc(S.cfg.pol)}</div>
+  <button class="btn acc full" style="margin-top:6px;padding:15px" onclick="reservar()">Confirmar reserva</button>`;
+}
+function reservar(){
+  const s=svc(S.bk.sv),{f,m}=S.bk;
+  if(!fits(f,m,s.m)){toast('Vaya, alguien ha reservado esa hora justo ahora. Elige otra.');back();return}
+  if(pending(S.me)>=S.cfg.max){toast(`Máximo ${S.cfg.max} citas pendientes`);return}
+  const c={id:S.nid++,u:S.me,sv:s.id,f,m,e:'activa',conf:false,nota:$('#nota').value.trim()};
+  S.citas.push(c);S.espera=S.espera.filter(w=>!(w.u===S.me&&w.f===f));
+  notify('admin',`Nueva cita: ${U(S.me).n} · ${s.n} · ${lbl(c)}`,null,{v:'agenda'});
+  S.bk={};S.st=[S.st[0],{v:'ok',p:{id:c.id}}];render();scrollTo(0,0);
+}
+function vOk(p){const c=cita(p.id),s=svc(c.sv);
+  return `<div class="okmark">${ic('check',44)}</div><h1 style="text-align:center;margin:0">¡Reservado!</h1><p class="mut" style="text-align:center">Te esperamos el <b style="color:var(--ink)">${fmtL(c.f)}</b> a las <b style="color:var(--ink)">${toH(c.m)}</b>.<br>Te mandaremos un recordatorio el día antes.</p>
+  <div class="card row"><span style="font-size:24px">${s.e}</span><div class="grow"><b>${esc(s.n)}</b><div class="xs mut">${s.m} min · ${s.p} €</div></div></div>
+  <button class="btn full" onclick="calSheet(${c.id})">${ic('cal',18)} Añadir a mi calendario</button>
+  <button class="btn gh full" style="margin-top:8px" onclick="tab('home')">Volver al inicio</button>`;
+}
+function vCitas(){
+  const mine=S.citas.filter(c=>c.u===S.me);
+  const pr=mine.filter(fut).sort(cmp),hi=mine.filter(c=>!fut(c)).sort(cmp).reverse();
+  const st={completada:'<span class="badge ok">Completada</span>',noshow:'<span class="badge bad">No asististe</span>',cancelada:'<span class="badge n">Anulada</span>'};
+  let h=`<div class="seg"><button class="${S.ct==='prox'?'on':''}" onclick="S.ct='prox';render()">Próximas (${pr.length})</button><button class="${S.ct==='hist'?'on':''}" onclick="S.ct='hist';render()">Historial</button></div>`;
+  if(S.ct==='prox')h+=pr.length?pr.map(c=>{const s=svc(c.sv);return `<div class="card tap row" onclick="go('cita',{id:${c.id}})"><div class="col" style="align-items:center;width:52px;flex:none"><small class="mut xs" style="text-transform:uppercase">${dObj(c.f).toLocaleDateString('es-ES',{month:'short'}).replace('.','')}</small><b class="serif" style="font-size:26px;line-height:1">${dObj(c.f).getDate()}</b></div><div class="grow"><b>${toH(c.m)} · ${esc(s.n)}</b><div class="xs mut">${rel(c.f)} · ${s.p} €</div><div style="margin-top:4px">${c.conf?'<span class="badge ok">Confirmada</span>':''}</div></div><span class="mut">›</span></div>`}).join('')+`<p class="xs mut">Máximo ${S.cfg.max} citas pendientes por persona.</p>`
+    :`<div class="empty">No tienes citas próximas<div class="gap" style="justify-content:center"><button class="btn acc" onclick="tab('book')">Reservar</button></div></div>`;
+  else h+=hi.length?hi.map(c=>{const s=svc(c.sv);return `<div class="card"><div class="row"><div class="grow"><b>${esc(s.n)}</b><div class="xs mut">${lbl(c)}</div></div>${st[c.e]||''}</div>${c.e==='completada'?`<div class="gap"><button class="btn gh s" onclick="repeat('${c.sv}')">↻ Repetir</button>${c.rated?'<span class="xs mut" style="align-self:center">✓ Ya valorada</span>':`<button class="btn soft s" onclick="rate(${c.id})">★ Valorar</button>`}</div>`:''}</div>`}).join(''):'<div class="empty">Aún no hay historial</div>';
+  return h;
+}
+function vCita(p){
+  const c=cita(p.id);if(!c||!fut(c))return `<div class="empty">Esta cita ya no está disponible.</div>`;
+  const s=svc(c.sv);
+  return `<div class="hero"><div class="lbl">${rel(c.f)}</div><div class="t">${toH(c.m)}</div><div class="sub">${fmtC(c.f)}</div><div style="margin-top:8px">${s.e} ${esc(s.n)} · ${s.m} min · ${s.p} €</div>${c.nota?`<div class="xs" style="margin-top:6px;opacity:.8">Tu nota: ${esc(c.nota)}</div>`:''}</div>
+  ${c.rem&&!c.conf?`<div class="card" style="margin-top:12px;border:2px solid var(--acc)"><b>🔔 ¿Vienes ${rel(c.f)} a las ${toH(c.m)}?</b><div class="gap"><button class="btn ok grow" onclick="confirmar(${c.id})">${ic('check',18)} Sí, voy</button><button class="btn gh grow" style="color:var(--bad)" onclick="anular(${c.id})">No puedo ir</button></div><div class="xs mut" style="margin-top:8px">Si no puedes, la hora se ofrece sola a otros clientes.</div></div>`:''}
+  <div class="card" style="margin-top:12px">
+    ${c.conf?`<div class="row" style="margin-bottom:8px"><span class="badge ok">${ic('check',14)} Asistencia confirmada</span></div>`:''}
+    <button class="btn gh full" onclick="calSheet(${c.id})">${ic('cal',18)} Añadir al calendario</button></div>
+  <div class="sec-t">⏰ Si queda libre una hora antes</div>${advPick()}
+  <div class="sec-t">¿No puedes venir?</div>
+  <div class="card"><b>Elegir otra hora libre</b><div class="sm mut" style="margin:4px 0 10px">Anulamos esta y reservas otra con el mismo servicio.</div><button class="btn gh full" onclick="mover(${c.id})">Cambiar de hora</button></div>
+  <button class="btn full" style="background:none;color:var(--bad)" onclick="anular(${c.id})">Anular la cita</button>`;
+}
+function confirmar(id){const c=cita(id);c.conf=true;notify('admin',`${U(c.u).n} confirma que va el ${lbl(c)}`,null,{v:'agenda'});toast('✓ ¡Gracias! Te esperamos');render()}
+function liberar(c){c.e='cancelada';return liberarHueco(c.f,c.m,c.u)}
+/* Cuando una hora queda libre: avisa a quien tiene una cita POSTERIOR (si lo ha activado) y a la lista de espera de ese día */
+function liberarHueco(f,m,byU,depth=0){
+  if(depth>15||dd(f)<0||(f===TODAY&&m<=nowMin()))return 0;
+  const hu={id:S.nid++,f,m,by:byU};S.huecos.push(hu);
+  // Aviso a quien tenga cita posterior y lo haya activado
+  let n=0;
+  [...new Set(S.citas.filter(x=>fut(x)&&x.u!==byU&&key(x)>key(hu)).map(x=>x.u))].forEach(u=>{
+    if(advOpts(u,hu).length&&notify(u,`⏰ Ha quedado libre el ${lbl(hu)}, antes que tu cita. ¿Quieres adelantarla?`,'adelantar',{v:'hueco',p:{id:hu.id}}))n++});
+  S.espera.filter(w=>w.f===f&&w.u!==byU).forEach(w=>{if(freeSlots(f,svc(w.sv).m).length)notify(w.u,`¡Se ha liberado un hueco el ${fmt(f)}! Resérvalo antes que nadie`,'espera',{v:'book2',p:{f,sv:w.sv}})});
+  return n;
+}
+function moveCita(c,hu,depth=0){
+  const old={f:c.f,m:c.m};c.f=hu.f;c.m=hu.m;c.conf=false;c.rem=false;hu.taken=c.u;
+  S.log.unshift({f:TODAY,t:`${U(c.u).n}: ${lbl(old)} → ${lbl(c)}`});
+  notify('admin',`${U(c.u).n} adelanta su cita: ${lbl(old)} → ${lbl(c)}`,null,{v:'agenda'});
+  liberarHueco(old.f,old.m,c.u,depth+1);
+  return old;
+}
+const hFree=hu=>!(hu.f===TODAY&&hu.m<=nowMin())&&dd(hu.f)>=0&&!busy(hu.f).has(hu.m);
+const advOpts=(u,hu)=>S.citas.filter(x=>x.u===u&&fut(x)&&key(x)>key(hu)&&fits(hu.f,hu.m,svc(x.sv).m,[x.id])).sort(cmp);
+function advHuecos(u){if(!u||u==='admin')return[];const seen=new Set();return S.huecos.filter(hu=>{const k=key(hu);if(seen.has(k)||!hFree(hu)||!advOpts(u,hu).length)return false;seen.add(k);return true}).sort(cmp)}
+const modeOf=u=>U(u).ci.adelantar?'avisar':'off';
+function setAdv(m){if(m===true)m='avisar';if(m===false)m='off';U(S.me).ci.adelantar=m==='avisar';closeSheet();toast(m==='avisar'?'🔔 Te avisaremos si queda libre una hora antes que la tuya':'🔕 No te avisaremos de horas libres');render()}
+function advPick(){const m=modeOf(S.me);return `<label class="card row" style="cursor:pointer;margin:0"><div class="grow"><b class="sm">🔔 Avisarme si queda libre una hora antes</b><div class="xs mut">${m==='avisar'?'Activado: te avisamos y tú decides si la adelantas':'Desactivado: no recibirás estos avisos'}</div></div><span class="sw"><input type="checkbox" ${m==='avisar'?'checked':''} onchange="setAdv(this.checked?'avisar':'off')"><span></span></span></label>`}
+function anular(id){const c=cita(id);
+  sheet(`<h3>¿Anular la cita?</h3><p class="sm"><b>${esc(svc(c.sv).n)}</b> · ${fmtL(c.f)} a las ${toH(c.m)}</p><p class="xs mut">${esc(S.cfg.pol)}</p><p class="sm">💡 Avisaremos a los clientes que tienen cita más tarde, por si quieren adelantarla.</p>
+  <div class="gap"><button class="btn gh grow" onclick="closeSheet()">Volver</button><button class="btn bad grow" onclick="doAnular(${id})">Sí, anular</button></div>`)}
+function doAnular(id){const c=cita(id);liberar(c);notify('admin',`${U(c.u).n} anuló su cita del ${lbl(c)}`,null,{v:'agenda'});closeSheet();toast('Cita anulada. El hueco queda libre para otros.');S.st=[S.st[0],{v:'citas',p:{}}];render()}
+function mover(id){const c=cita(id);
+  sheet(`<h3>Cambiar de hora</h3><p class="sm">Elegirás una nueva hora para <b>${esc(svc(c.sv).n)}</b>. Tu cita actual se anulará al confirmar la nueva.</p><div class="gap"><button class="btn gh grow" onclick="closeSheet()">Volver</button><button class="btn acc grow" onclick="doMover(${id})">Elegir nueva hora</button></div>`)}
+function doMover(id){const c=cita(id);liberar(c);notify('admin',`${U(c.u).n} cambia su cita del ${lbl(c)}`,null,{v:'agenda'});closeSheet();S.bk={sv:c.sv};S.st=[S.st[0],{v:'book',p:{}},{v:'book2',p:{}}];render()}
+function rate(id){const c=cita(id);let st=5;
+  sheet(`<h3>¿Qué tal tu ${esc(svc(c.sv).n.toLowerCase())}?</h3><p class="xs mut">${lbl(c)}</p><div class="starsel" id="ss">${[1,2,3,4,5].map(i=>`<button data-i="${i}" class="on">★</button>`).join('')}</div><textarea id="rt" maxlength="200" placeholder="Cuéntalo en una frase (opcional)"></textarea><div class="gap"><button class="btn gh grow" onclick="closeSheet()">Ahora no</button><button class="btn acc grow" id="rok">Enviar opinión</button></div>`);
+  $('#ss').onclick=e=>{const i=+e.target.dataset.i;if(!i)return;st=i;[...$('#ss').children].forEach(b=>b.classList.toggle('on',+b.dataset.i<=i))};
+  $('#rok').onclick=()=>{S.resenas.push({u:S.me,s:st,t:$('#rt').value.trim(),f:TODAY});c.rated=true;notify('admin',`Nueva opinión de ${U(S.me).n}: ${'★'.repeat(st)}`);closeSheet();toast('¡Gracias por tu opinión!');render()};
+}
+function calDates(c){const s=svc(c.sv),t=m=>c.f.replace(/-/g,'')+'T'+toH(m).replace(':','')+'00';return [t(c.m),t(c.m+s.m)]}
+function calSheet(id){
+  sheet(`<h3>Añadir al calendario</h3><p class="mut sm">Elige tu calendario:</p>
+  <button class="btn full" onclick="calGoogle(${id})">${ic('cal',18)} Google Calendar</button>
+  <div class="xs mut" style="margin:6px 2px 14px">Se abre con la cita ya rellenada: solo pulsa Guardar. Es lo más fácil si usas Gmail o un móvil Android.</div>
+  <button class="btn gh full" onclick="ics(${id})">Apple, Outlook u otros (archivo .ics)</button>
+  <div class="xs mut" style="margin:6px 2px 0">Se descarga un archivo: ábrelo (en el móvil, desde las descargas) y elige "Añadir". Solo funciona si tienes un programa de calendario instalado.</div>`)
+}
+function calGoogle(id){const c=cita(id),s=svc(c.sv),[a,b]=calDates(c);closeSheet();
+  window.open('https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(s.n+' · '+S.cfg.name)+'&dates='+a+'/'+b+'&ctz=Europe/Madrid&location='+encodeURIComponent(S.cfg.dir)+'&details='+encodeURIComponent('Cita en '+S.cfg.name+'. Tel. '+telF()))}
+function ics(id){
+  const c=cita(id),s=svc(c.sv),[a,b]=calDates(c);
+  const txt=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Berna Diaz Peluquero//ES','BEGIN:VEVENT',`UID:cita-${c.id}@bernadiaz`,`DTSTAMP:${new Date().toISOString().replace(/[-:]/g,'').slice(0,15)}Z`,`DTSTART;TZID=Europe/Madrid:${a}`,`DTEND;TZID=Europe/Madrid:${b}`,`SUMMARY:${s.n} · ${S.cfg.name}`,`LOCATION:${S.cfg.dir.replace(/,/g,'\\,')}`,'BEGIN:VALARM','TRIGGER:-PT2H','ACTION:DISPLAY','DESCRIPTION:Cita en la peluquería','END:VALARM','END:VEVENT','END:VCALENDAR'].join('\r\n');
+  closeSheet();const l=document.createElement('a');l.href=URL.createObjectURL(new Blob([txt],{type:'text/calendar'}));l.download='cita-peluqueria.ics';l.click();
+  toast('📅 Archivo descargado. Ábrelo para añadirla a tu calendario');
+}
+
+/* ----- adelantar cita ----- */
+function vHuecos(){
+  const on=modeOf(S.me)!=='off',list=advHuecos(S.me),mine=S.citas.filter(c=>c.u===S.me&&fut(c));
+  let h=`<div class="card sm info"><b>¿Cómo funciona?</b><ol style="margin:6px 0 0;padding-left:18px"><li>Alguien anula su cita.</li><li>Si tú tienes una cita <b>más tarde</b>, puedes quedarte esa hora.</li><li>Tú decides si adelantas tu cita. El primero que la coge se la queda.</li></ol></div>
+  <div class="sec-t">Si queda libre una hora antes que tu cita</div>${advPick()}`;
+  h+=`<div class="sec-t">Horas libres antes que tus citas</div>`;
+  if(!mine.length)return h+`<div class="card sm mut">No tienes citas pendientes. Reserva una y, si queda libre una hora antes, podrás adelantarla.</div>`;
+  return h+(list.length?list.map(hu=>`<div class="card tap row" onclick="go('hueco',{id:${hu.id}})"><div class="col" style="align-items:center;width:52px;flex:none"><small class="mut xs" style="text-transform:uppercase">${dObj(hu.f).toLocaleDateString('es-ES',{month:'short'}).replace('.','')}</small><b class="serif" style="font-size:26px;line-height:1">${dObj(hu.f).getDate()}</b></div><div class="grow"><b>${toH(hu.m)} · ${rel(hu.f)}</b><div class="xs mut">Libre ahora mismo</div></div><button class="btn acc s">Adelantar</button></div>`).join('')
+   :`<div class="card sm mut">Ahora mismo no hay horas libres antes de tus citas.${on?' Te avisaremos en cuanto alguien anule.':''}</div>`);
+}
+function vHueco(p){
+  const hu=S.huecos.find(x=>x.id===p.id);if(!hu)return '<div class="empty">Este aviso ya no existe.</div>';
+  const libre=hFree(hu),opts=advOpts(S.me,hu);
+  let h=`<div class="hero"><div class="lbl">${libre?'Hora libre · '+rel(hu.f):'Ya no está libre'}</div><div class="t">${toH(hu.m)}</div><div class="sub">${fmtC(hu.f)}</div></div>`;
+  if(!libre)return h+`<div class="card" style="margin-top:12px"><b>Vaya, otra persona ha sido más rápida</b><div class="sm mut" style="margin-top:4px">El primero que adelanta su cita se queda la hora. Te avisaremos si queda libre otra.</div><div class="gap"><button class="btn gh" onclick="tab('huecos')">Ver otras horas libres</button></div></div>`;
+  if(!opts.length)return h+`<div class="card sm" style="margin-top:12px">Ninguna de tus citas cabe en esta hora (el servicio dura más que el hueco libre).</div>`;
+  return h+`<div class="sec-t">¿Qué cita quieres adelantar?</div>`+opts.map(c=>{const s=svc(c.sv);return `<div class="card"><div class="row"><span style="font-size:22px">${s.e}</span><div class="grow"><b>${esc(s.n)}</b><div class="xs mut">Ahora: ${lbl(c)}</div></div></div><button class="btn acc full" style="margin-top:12px" onclick="adelantar(${hu.id},${c.id})">⏰ Adelantar al ${fmt(hu.f)} · ${toH(hu.m)}</button></div>`}).join('')+
+  `<p class="xs mut">Tu hora antigua quedará libre para otros clientes.</p>`;
+}
+function adelantar(hid,cid){const hu=S.huecos.find(x=>x.id===hid),c=cita(cid);
+  sheet(`<h3>¿Adelantar tu cita?</h3><div class="card sum" style="margin-top:10px"><div class="r"><span class="mut">Antes</span><b>${lbl(c)}</b></div><div class="r"><span class="mut">Ahora</span><b style="color:var(--ok)">${lbl(hu)}</b></div></div><p class="xs mut">${esc(svc(c.sv).n)} · tu hora antigua quedará libre para otros.</p><div class="gap"><button class="btn gh grow" onclick="closeSheet()">Volver</button><button class="btn ok grow" onclick="doAdelantar(${hid},${cid})">Sí, adelantar</button></div>`)}
+function doAdelantar(hid,cid){
+  const hu=S.huecos.find(x=>x.id===hid),c=cita(cid);closeSheet();
+  if(!hFree(hu)||!fits(hu.f,hu.m,svc(c.sv).m,[c.id])){toast('Vaya, otra persona ha sido más rápida');render();return}
+  moveCita(c,hu);
+  S.st=[S.st[0],{v:'cita',p:{id:c.id}}];render();scrollTo(0,0);toast(`✓ Cita adelantada al ${lbl(c)}`);
+}
+/* ----- perfil ----- */
+function vPerfil(){
+  const u=U(S.me);
+  const tg=(k,t,d)=>`<label class="tg"><div class="grow"><b class="sm">${t}</b><div class="xs mut">${d}</div></div><span class="sw"><input type="checkbox" ${u.ci[k]?'checked':''} onchange="U(S.me).ci['${k}']=this.checked;toast(this.checked?'🔔 Activado':'🔕 Silenciado')"><span></span></span></label>`;
+  return `<div class="card row">${av(S.me,56)}<div class="grow"><b style="font-size:17px">${esc(u.n)}</b><div class="xs mut">Entras con tu nombre desde este móvil</div></div></div>
+  <div class="card"><div class="part" style="margin-top:0">TU TELÉFONO (opcional)</div><div class="xs mut" style="margin-bottom:8px">Para que el peluquero pueda avisarte por WhatsApp si hay algún cambio.</div><div class="row"><input class="in grow" id="tl" inputmode="tel" maxlength="15" placeholder="600 000 000" value="${esc(u.tel)}"><button class="btn s" onclick="U(S.me).tel=$('#tl').value.replace(/\D/g,'');toast('Teléfono guardado')">Guardar</button></div></div>
+  <div class="sec-t">Notificaciones</div><div class="card" style="padding:4px 16px">
+  ${tg('record','Recordatorios de mis citas','El día antes, para confirmar que vas')}
+  ${tg('espera','Lista de espera','Si te apuntas a un día completo')}
+  ${tg('avisos','Avisos de la peluquería','Cierres, cambios de horario, novedades')}</div>
+  <div class="sec-t">Si queda libre una hora antes que mi cita</div>${advPick()}
+  <p class="xs mut">Si silencias algo, lo seguirás viendo dentro de la app, pero el móvil no te avisará.</p>
+  <button class="btn gh full" onclick="realPush()">${ic('bell',18)} Probar notificación del móvil</button>
+  <div class="sec-t">Normas</div><div class="card sm">${esc(S.cfg.pol)}<div class="xs mut" style="margin-top:6px">Máximo ${S.cfg.max} citas pendientes por persona.</div></div>
+  <button class="btn full" style="background:none;color:var(--bad)" onclick="salir()">Salir y olvidar mi nombre en este móvil</button>`;
+}
+function realPush(){
+  if(!('Notification' in window)){toast('Este navegador no admite notificaciones');return}
+  Notification.requestPermission().then(p=>{if(p==='granted'){try{new Notification(S.cfg.name,{body:'Así te llegarían los avisos de tus citas ✂️'})}catch(e){toast('En móvil, las notificaciones reales necesitan la app instalada y un service worker')}}else toast('Has bloqueado las notificaciones para esta página')}).catch(()=>toast('No se pudo pedir permiso aquí (prueba con la app publicada)'));
+}
+
+/* ================= ADMIN ================= */
+function vAgenda(){
+  const f=S.day;
+  const day=S.citas.filter(c=>c.f===f&&c.e!=='cancelada');
+  const act=day.filter(c=>ACT.includes(c.e));
+  const income=act.reduce((a,c)=>a+svc(c.sv).p,0);
+  const libres=SLOTS.length-busy(f).size;
+  const chips=D.map(d=>{const o=dObj(d),n=S.citas.filter(c=>c.f===d&&ACT.includes(c.e)).length;return `<button class="dc ${d===f?'on':''}" onclick="S.day='${d}';render()"><small>${o.toLocaleDateString('es-ES',{weekday:'short'}).replace('.','')}</small><b>${o.getDate()}</b><span class="xs" style="opacity:.7">${n}</span></button>`}).join('');
+  let h=`<div class="days">${chips}</div><h3 style="margin:10px 0 8px">${fmtC(f)} <span class="mut sm">· ${rel(f)}</span></h3>
+  <div class="kpis" style="grid-template-columns:repeat(3,1fr);margin-bottom:16px"><div class="kpi"><b>${act.length}</b><span class="xs mut">citas</span></div><div class="kpi"><b>${income}€</b><span class="xs mut">previsto</span></div><div class="kpi"><b>${libres}</b><span class="xs mut">huecos libres</span></div></div>`;
+  BL.forEach(([a,b],bi)=>{
+    const rows=(b-a)/30;let x=`<div class="tl" style="height:${rows*58}px">`;
+    for(let i=0;i<rows;i++){x+=`<div class="gl" style="top:${i*58}px"></div><div class="lb" style="top:${i*58}px">${toH(a+i*30)}</div>`}
+    const bs=busy(f);
+    for(let m=a;m<b;m+=30){if(!bs.has(m))x+=`<button class="fs" style="top:${(m-a)/30*58}px;height:58px" onclick="freeSheet('${f}',${m})">+ Libre</button>`}
+    S.bloq.filter(k=>k.f===f&&k.m>=a&&k.m<b).forEach(k=>x+=`<button class="bk" style="top:${(k.m-a)/30*58+3}px;height:52px" onclick="unblock('${f}',${k.m})">🚫 Bloqueado · tocar para liberar</button>`);
+    day.filter(c=>c.m>=a&&c.m<b).forEach(c=>{const s=svc(c.sv),i=S.sv.indexOf(s);x+=`<button class="ap c${i%5} ${c.e==='ofrecida'?'of':''} ${c.e==='completada'?'done':''} ${c.e==='noshow'?'ns':''}" style="top:${(c.m-a)/30*58+3}px;height:${steps(s.m)*58-6}px" onclick="apSheet(${c.id})"><b>${toH(c.m)} · ${esc(U(c.u).n)} ${c.conf?'✓':''}</b><span>${s.e} ${esc(s.n)} · ${s.p} € ${c.e==='ofrecida'?'· 🔁 en el tablón':''}${c.e==='completada'?'· hecha':''}${c.nota?' · 📝':''}</span></button>`});
+    h+=x+`</div>`+(bi===0?`<div class="brk">— descanso 14:00 – 16:30 —</div>`:'');
+  });
+  h+=`<p class="xs mut" style="margin-top:14px">✓ = el cliente ha confirmado que viene. Las citas se marcan solas como atendidas al terminar; toca una solo si el cliente no vino.</p>`;
+  return h;
+}
+function wa(u,txt){if(!U(u).tel){toast('Este cliente no ha dado su teléfono');return}window.open(`https://wa.me/34${U(u).tel}?text=${encodeURIComponent(txt)}`)}
+function apSheet(id){
+  const c=cita(id),s=svc(c.sv),u=U(c.u);
+  const rec=`Hola ${first(c.u)}, te recuerdo tu cita en ${S.cfg.name} el ${fmtL(c.f)} a las ${toH(c.m)} (${s.n}). ¡Te esperamos!`;
+  sheet(`<div class="row">${av(c.u,48)}<div class="grow"><h3 style="margin:0">${esc(u.n)}</h3><div class="xs mut">${s.e} ${esc(s.n)} · ${lbl(c)} · ${s.p} €</div></div></div>
+  <div class="gap">${c.conf?'<span class="badge ok">Confirmó que viene</span>':'<span class="badge warn">Sin confirmar</span>'}${u.ns?`<span class="badge bad">${u.ns} ausencia(s)</span>`:''}${c.e==='ofrecida'?'<span class="badge">En el tablón</span>':''}</div>
+  ${c.nota?`<div class="card sm" style="margin-top:12px">📝 <b>Nota del cliente:</b> ${esc(c.nota)}</div>`:''}
+  ${u.notas?`<div class="card sm" style="margin-top:8px;background:var(--warn2)">🔒 <b>Tus notas:</b> ${esc(u.notas)}</div>`:''}
+  <div class="gap"><button class="btn gh grow" onclick="wa('${c.u}',${esc(JSON.stringify(rec))})">${ic('wa',18)} Recordar</button><button class="btn gh grow" onclick="location.href='tel:${u.tel}'">${ic('phone',18)} Llamar</button></div>
+  ${ACT.includes(c.e)?`<div class="gap"><button class="btn gh grow" onclick="adminCancel(${id})">Cancelar cita</button><button class="btn gh grow" style="color:var(--bad)" onclick="noshow(${id})">No vino</button></div>
+  <div class="xs mut" style="margin-top:8px">Al terminar la hora, la cita se marca sola como atendida. <a href="#" onclick="event.preventDefault();done(${id})">🧪 Simular que ya ha terminado</a></div>`:''}
+  ${c.e==='completada'?`<div class="card sm info" style="margin-top:12px">✓ ${c.autoDone?'Se marcó sola como atendida al terminar la hora.':'Atendida.'}</div><button class="btn gh full" style="color:var(--bad)" onclick="noshow(${id})">No vino (anotar ausencia)</button>`:''}
+  <button class="btn full" style="margin-top:8px" onclick="closeSheet();go('cli',{u:'${c.u}'})">Ver ficha del cliente ›</button>`);
+}
+function done(id){const c=cita(id);c.e='completada';c.autoDone=true;closeSheet();notify(c.u,`¿Qué tal tu ${svc(c.sv).n.toLowerCase()}? Valora tu visita ⭐`,'avisos',{v:'citas'});toast('✓ Atendida automáticamente. Se le pide una valoración.');render()}
+function noshow(id){const c=cita(id),u=U(c.u);c.e='noshow';u.ns++;let t=`Ausencia anotada (${u.ns})`;if(u.ns>=2&&!u.bloq){u.bloq=true;t+=` · ${first(c.u)} queda bloqueado para reservar online`}notify(c.u,`No viniste a tu cita del ${lbl(c)}. Si no puedes venir, anúlala para dejar el hueco a otros.`,'avisos');closeSheet();toast(t);render()}
+function adminCancel(id){const c=cita(id);sheet(`<h3>¿Cancelar la cita?</h3><p class="sm">${esc(U(c.u).n)} · ${lbl(c)}</p><textarea id="mot" placeholder="Motivo para el cliente (opcional)"></textarea><div class="gap"><button class="btn gh grow" onclick="closeSheet()">Volver</button><button class="btn bad grow" onclick="doAdminCancel(${id})">Cancelar cita</button></div>`)}
+function doAdminCancel(id){const c=cita(id),m=$('#mot').value.trim();const n=liberar(c);notify(c.u,`La peluquería ha cancelado tu cita del ${lbl(c)}${m?': '+m:''}`,'avisos',{v:'book'});closeSheet();toast(`Cita cancelada y cliente avisado${n?` · ${n} cliente(s) avisados para adelantar`:''}`);render()}
+function freeSheet(f,m){
+  sheet(`<h3>${toH(m)} · ${fmt(f)}</h3><p class="mut sm">Hueco libre</p>
+  <button class="btn gh full" onclick="S.bloq.push({f:'${f}',m:${m}});closeSheet();toast('🚫 Hueco bloqueado');render()">🚫 Bloquear este hueco</button>
+  <div class="sec-t">O apuntar una cita (cliente por teléfono)</div>
+  <select class="in" id="mu"><option value="">— Cliente nuevo —</option>${Object.keys(S.users).map(u=>`<option value="${u}">${esc(U(u).n)}</option>`).join('')}</select>
+  <input class="in" id="mn" placeholder="Nombre (si es nuevo)" style="margin-top:8px"><input class="in" id="mt" placeholder="Teléfono (si es nuevo)" inputmode="tel" style="margin-top:8px">
+  <select class="in" id="ms" style="margin-top:8px">${S.sv.map(s=>`<option value="${s.id}">${s.e} ${esc(s.n)} · ${s.m} min</option>`).join('')}</select>
+  <button class="btn acc full" style="margin-top:12px" onclick="manual('${f}',${m})">Guardar cita</button>`);
+}
+function manual(f,m){
+  let u=$('#mu').value;const sv=$('#ms').value;
+  if(!u){const n=$('#mn').value.trim();if(!n){toast('Escribe el nombre del cliente');return}u='m'+S.nid++;S.users[u]={n,tel:$('#mt').value.trim(),notas:'',col:COL[S.nid%COL.length],ns:0,bloq:false,ci:{adelantar:false,avisos:true,record:true,espera:true}};S.notifs[u]=[]}
+  if(!fits(f,m,svc(sv).m)){toast('Ese servicio no cabe en este hueco (choca con otra cita o el descanso)');return}
+  S.citas.push({id:S.nid++,u,sv,f,m,e:'activa',conf:true,nota:''});closeSheet();toast('✓ Cita guardada');render();
+}
+function unblock(f,m){S.bloq=S.bloq.filter(b=>!(b.f===f&&b.m===m));toast('Hueco liberado');render()}
+
+function stats(u){const cs=S.citas.filter(c=>c.u===u);const dn=cs.filter(c=>c.e==='completada');return{vis:dn.length,gasto:dn.reduce((a,c)=>a+svc(c.sv).p,0),last:dn.sort(cmp).pop(),next:cs.filter(fut).sort(cmp)[0]}}
+function vClientes(){
+  const q=S.q.toLowerCase();
+  const list=Object.keys(S.users).filter(u=>U(u).n.toLowerCase().includes(q)||U(u).tel.includes(q)).sort((a,b)=>U(a).n.localeCompare(U(b).n));
+  return `<input class="in" placeholder="🔍 Buscar por nombre o teléfono" value="${esc(S.q)}" oninput="S.q=this.value;render();const i=document.querySelector('main input');i.focus();i.setSelectionRange(i.value.length,i.value.length)">
+  <p class="xs mut">${list.length} clientes</p><div class="card" style="padding:4px 16px">`+list.map(u=>{const s=stats(u),x=U(u);return `<div class="lr" style="cursor:pointer" onclick="go('cli',{u:'${u}'})">${av(u)}<div class="grow"><b>${esc(x.n)}</b><div class="xs mut">${s.vis} visitas${s.next?' · próxima '+fmt(s.next.f):''}</div></div>${x.bloq?'<span class="badge bad">Bloqueado</span>':x.ns?`<span class="badge warn">${x.ns} falta</span>`:''}<span class="mut">›</span></div>`}).join('')+`</div>`;
+}
+function vCli(p){
+  const u=p.u,x=U(u),s=stats(u);
+  const hist=S.citas.filter(c=>c.u===u).sort(cmp).reverse();
+  const st={activa:'<span class="badge">Pendiente</span>',ofrecida:'<span class="badge">En tablón</span>',completada:'<span class="badge ok">Hecha</span>',noshow:'<span class="badge bad">No vino</span>',cancelada:'<span class="badge n">Anulada</span>'};
+  return `<div class="card row">${av(u,56)}<div class="grow"><b style="font-size:18px">${esc(x.n)}</b><div class="xs mut">📱 ${esc(x.tel||'sin teléfono')}</div></div></div>
+  <div class="kpis" style="grid-template-columns:repeat(3,1fr)"><div class="kpi"><b>${s.vis}</b><span class="xs mut">visitas</span></div><div class="kpi"><b>${s.gasto}€</b><span class="xs mut">gastado</span></div><div class="kpi"><b style="color:${x.ns?'var(--bad)':'inherit'}">${x.ns}</b><span class="xs mut">ausencias</span></div></div>
+  <div class="gap"><button class="btn gh grow" onclick="wa('${u}','Hola ${esc(first(u))}, ')">${ic('wa',18)} WhatsApp</button><button class="btn gh grow" onclick="location.href='tel:${x.tel}'">${ic('phone',18)} Llamar</button></div>
+  <div class="sec-t">Notas privadas (solo las ves tú)</div><textarea id="nt" placeholder="Ej.: alergias, tipo de corte, preferencias…">${esc(x.notas)}</textarea><button class="btn gh s" style="margin-top:6px" onclick="U('${u}').notas=$('#nt').value;toast('Notas guardadas')">Guardar notas</button>
+  ${x.bloq||x.ns?`<div class="card" style="margin-top:14px;background:${x.bloq?'var(--bad2)':'var(--warn2)'}"><b>${x.bloq?'Bloqueado para reservar online':'Tiene ausencias'}</b><div class="gap">${x.bloq?`<button class="btn s" onclick="U('${u}').bloq=false;U('${u}').ns=0;toast('Cliente desbloqueado');render()">Desbloquear</button>`:`<button class="btn gh s" onclick="U('${u}').ns=0;toast('Ausencias borradas');render()">Perdonar ausencias</button>`}</div></div>`:`<button class="btn gh s" style="margin-top:14px;color:var(--bad)" onclick="U('${u}').bloq=true;toast('Cliente bloqueado');render()">Bloquear reservas online</button>`}
+  <div class="sec-t">Historial</div><div class="card" style="padding:4px 16px">${hist.map(c=>`<div class="lr"><div class="grow"><b class="sm">${esc(svc(c.sv).n)}</b><div class="xs mut">${lbl(c)}</div></div>${st[c.e]}</div>`).join('')||'<div class="empty">Sin citas</div>'}</div>`;
+}
+function vResumen(){
+  const w=D.filter(f=>dd(f)<7);
+  const wc=S.citas.filter(c=>w.includes(c.f)&&ACT.includes(c.e));
+  const ing=wc.reduce((a,c)=>a+svc(c.sv).p,0);
+  const occ=Math.round(w.reduce((a,f)=>a+busy(f).size,0)/(w.length*SLOTS.length)*100);
+  const all=S.citas.filter(c=>c.e!=='cancelada');
+  const hrs=[10,11,12,13,16,17,18,19].map(h=>({h,n:all.filter(c=>Math.floor(c.m/60)===h).length}));const mx=Math.max(1,...hrs.map(x=>x.n));
+  const sc=S.sv.map(s=>({s,n:all.filter(c=>c.sv===s.id).length})).sort((a,b)=>b.n-a.n);const smx=Math.max(1,...sc.map(x=>x.n));
+  const ns=all.filter(c=>c.e==='noshow').length;
+  const miss=Object.keys(S.users).filter(u=>{const s=stats(u);return s.last&&!s.next&&dd(s.last.f)<-30});
+  return `<div class="sec-t" style="margin-top:6px">Próximos 7 días</div>
+  <div class="kpis"><div class="kpi"><b>${wc.length}</b><span class="xs mut">citas reservadas</span></div><div class="kpi"><b>${ing} €</b><span class="xs mut">ingresos previstos</span></div><div class="kpi"><b>${occ}%</b><span class="xs mut">agenda ocupada</span><div class="pbar"><i style="width:${occ}%"></i></div></div><div class="kpi"><b><span class="stars">★</span>${rating()}</b><span class="xs mut">${S.resenas.length} opiniones</span></div></div>
+  <div class="sec-t">Horas más pedidas</div><div class="card"><div class="bars">${hrs.map(x=>`<div><i style="height:${x.n/mx*100}%"></i><small>${x.h}h</small></div>`).join('')}</div></div>
+  <div class="sec-t">Servicios</div><div class="card">${sc.map(x=>`<div style="margin-bottom:10px"><div class="row sm"><span class="grow">${x.s.e} ${esc(x.s.n)}</span><b>${x.n}</b></div><div class="pbar"><i style="width:${x.n/smx*100}%"></i></div></div>`).join('')}</div>
+  <div class="kpis"><div class="kpi"><b style="color:var(--bad)">${ns}</b><span class="xs mut">ausencias sin avisar</span></div><div class="kpi"><b>${S.espera.length}</b><span class="xs mut">en lista de espera</span></div></div>
+  <div class="sec-t">Te echan de menos (más de 30 días sin venir)</div>${miss.length?miss.map(u=>`<div class="card row">${av(u,36)}<div class="grow"><b class="sm">${esc(U(u).n)}</b><div class="xs mut">Última visita ${rel(stats(u).last.f)}</div></div><button class="btn soft s" onclick="wa('${u}','Hola ${esc(first(u))}, ¡hace tiempo que no te vemos por ${esc(S.cfg.name)}! ¿Te reservo cita?')">${ic('wa',16)} Escribir</button></div>`).join(''):'<div class="card sm mut">Nadie por ahora 👍</div>'}
+  <div class="sec-t">Citas adelantadas</div>${S.log.length?S.log.map(l=>`<div class="card sm">⏰ ${esc(l.t)}</div>`).join(''):'<div class="card sm mut">Aún nadie ha adelantado su cita. Cuando alguien anula, la app avisa a los clientes con cita posterior que lo tengan activado.</div>'}
+  <div class="sec-t">Últimas opiniones</div>${S.resenas.slice(-3).reverse().map(r=>`<div class="card sm"><span class="stars">${'★'.repeat(r.s)}</span> <b>${esc(first(r.u))}</b><div>${esc(r.t)}</div></div>`).join('')}`;
+}
+function vMensajes(){
+  const next=D.find(f=>dd(f)>=1);const nc=S.citas.filter(c=>c.f===next&&ACT.includes(c.e));
+  const pend=nc.filter(c=>c.rem&&!c.conf),okc=nc.filter(c=>c.conf).length;
+  return `<div class="card"><div class="row"><b class="grow">Recordatorios</b><span class="badge ok">⚡ Automático</span></div><div class="sm mut" style="margin:6px 0 10px">Cada día a las 20:00 se avisa solo a los clientes con cita al día siguiente. Ellos pulsan <b>"Sí, voy"</b> o <b>"No puedo ir"</b>.<br><br>• <b>No puedo ir:</b> la cita se anula sola y la hora se ofrece a quien tenga cita más tarde.<br>• <b>No responde:</b> la cita <b>se mantiene</b> (nunca se anula sola). Aparece aquí como "sin confirmar" y, si quieres, le escribes por WhatsApp.<br><br>Próximo envío: ${nc.length} cita(s) del ${fmtL(next)}.</div><button class="btn gh full" onclick="recordar('${next}')">🧪 Simular el envío de las 20:00</button></div>
+  ${nc.some(c=>c.rem)?`<div class="card"><b>${fmtC(next)}</b><div class="xs mut" style="margin:2px 0 8px">${okc} confirmada(s) · ${pend.length} sin responder</div>${pend.map(c=>`<div class="lr">${av(c.u,34)}<div class="grow"><b class="sm">${esc(U(c.u).n)}</b><div class="xs mut">${toH(c.m)} · ${esc(svc(c.sv).n)}</div></div><button class="btn soft s" onclick="wa('${c.u}','Hola ${esc(first(c.u))}, te recuerdo tu cita de mañana a las ${toH(c.m)} en ${esc(S.cfg.name)}. ¿Vienes? Si no puedes, avísame por favor.')">${ic('wa',16)} Preguntar</button></div>`).join('')||'<div class="sm" style="color:var(--ok)">✓ Todos han respondido</div>'}</div>`:''}
+  <div class="card"><b>Aviso a clientes</b><div class="sm mut" style="margin:4px 0 10px">Aparece en su inicio y les llega como notificación.</div>
+  <textarea id="av" maxlength="200" placeholder="Ej.: El sábado 20 cerramos por la tarde">${S.anuncio?esc(S.anuncio.t):''}</textarea>
+  <select class="in" id="ad" style="margin-top:8px"><option value="con">Solo clientes con cita pendiente</option><option value="all">Todos los clientes</option></select>
+  <div class="gap"><button class="btn acc grow" onclick="anunciar()">📣 Enviar aviso</button>${S.anuncio?`<button class="btn gh" onclick="S.anuncio=null;toast('Aviso retirado');render()">Quitar</button>`:''}</div></div>
+  <div class="sec-t">Lista de espera</div>${S.espera.length?S.espera.map(w=>`<div class="card row">${av(w.u,36)}<div class="grow"><b class="sm">${esc(U(w.u).n)}</b><div class="xs mut">${fmtL(w.f)} · ${esc(svc(w.sv).n)}</div></div><button class="btn soft s" onclick="wa('${w.u}','Hola ${esc(first(w.u))}, se ha quedado un hueco libre el ${fmtL(w.f)}. ¿Lo quieres?')">${ic('wa',16)}</button></div>`).join(''):'<div class="card sm mut">Nadie esperando.</div>'}
+  <p class="xs mut">Cuando alguien anula, la app avisa sola a la lista de espera y el primero que reserva se queda el hueco.</p>`;
+}
+function recordar(f){let ok=0,mu=0;S.citas.filter(c=>c.f===f&&ACT.includes(c.e)&&!c.conf).forEach(c=>{c.rem=true;notify(c.u,`🔔 Recordatorio: ${rel(f)} a las ${toH(c.m)} tienes ${svc(c.sv).n.toLowerCase()}. ¿Vienes? Toca para responder`,'record',{v:'cita',p:{id:c.id}})?ok++:mu++});toast(`Enviados ${ok}${mu?` · ${mu} lo tienen silenciado (usa WhatsApp)`:''}`)}
+function anunciar(){const t=$('#av').value.trim();if(!t){toast('Escribe el aviso');return}S.anuncio={t,f:TODAY};const to=$('#ad').value==='all'?Object.keys(S.users):[...new Set(S.citas.filter(fut).map(c=>c.u))];let ok=0,mu=0;to.forEach(u=>notify(u,'📣 '+t,'avisos',{v:'home'})?ok++:mu++);toast(`Aviso enviado a ${ok}${mu?` · ${mu} silenciado(s)`:''}`);render()}
+function vAjustes(){
+  return `<div class="sec-t" style="margin-top:6px">Peluquería</div><div class="card">
+  <div class="part" style="margin-top:0">NOMBRE</div><input class="in" id="cn" value="${esc(S.cfg.name)}">
+  <div class="part">DIRECCIÓN</div><input class="in" id="cd" value="${esc(S.cfg.dir)}">
+  <div class="part">MÁXIMO DE CITAS PENDIENTES POR CLIENTE</div><input class="in" id="cm" type="number" min="1" max="5" value="${S.cfg.max}">
+  <div class="part">POLÍTICA DE ANULACIÓN</div><textarea id="cp">${esc(S.cfg.pol)}</textarea>
+  <button class="btn acc full" style="margin-top:12px" onclick="Object.assign(S.cfg,{name:$('#cn').value.trim()||S.cfg.name,dir:$('#cd').value.trim(),max:Math.max(1,+$('#cm').value||2),pol:$('#cp').value.trim()});toast('Guardado');render()">Guardar</button></div>
+  <div class="sec-t">Servicios y precios</div><div class="card" style="padding:4px 16px">${S.sv.map((s,i)=>`<div class="lr"><span style="font-size:22px">${s.e}</span><div class="grow"><b class="sm">${esc(s.n)}</b><div class="row" style="gap:6px;margin-top:6px"><input class="in" style="padding:8px;width:80px" type="number" value="${s.p}" onchange="S.sv[${i}].p=+this.value||0;toast('Precio actualizado')"><span class="xs mut">€</span><input class="in" style="padding:8px;width:80px" type="number" step="15" value="${s.m}" onchange="S.sv[${i}].m=Math.max(15,+this.value||30);toast('Duración actualizada')"><span class="xs mut">min</span></div></div></div>`).join('')}</div>
+  <div class="sec-t">Horario</div><div class="card sm">Martes a sábado · 10:00–14:00 y 16:30–20:00<div class="xs mut" style="margin-top:4px">Para vacaciones o días sueltos, bloquea los huecos en la agenda.</div></div>`;
+}
+
+function ayuda(){sheet(`<h3>Cómo probar el simulacro</h3><ol class="sm" style="padding-left:18px;line-height:1.6">
+<li>Elige <b>Ana</b> y <b>Luis</b> → pestaña <b>Adelantar</b> → activa <b>🔔 Avisarme</b> en cada uno.</li>
+<li>Elige <b>Marta</b> → Mis citas → anula su cita (es antes que las de Ana y Luis).</li>
+<li>Vuelve a <b>Ana</b>: le llega el aviso 🔔. Ábrelo y pulsa <b>Adelantar</b>. Luis verá "otra persona ha sido más rápida" si llega tarde.</li>
+<li>La hora antigua de Ana queda libre y se avisa igual a quien tenga cita aún más tarde.</li>
+<li>Como <b>Peluquero</b> → Mensajes → <b>Simular el envío de las 20:00</b>. Luego entra como cliente y responde "No puedo ir".</li>
+<li>En la agenda, toca una cita → "Simular que ya ha terminado": se marca sola como atendida.</li>
+<li>El botón <b>Atrás</b> del móvil retrocede pantalla a pantalla.</li></ol><button class="btn acc full" onclick="closeSheet()">Entendido</button>`)}
+
+init();
+try{const n=localStorage.getItem('berna_nombre');if(n){const u=Object.keys(S.users).find(k=>U(k).n.toLowerCase()===n.toLowerCase());if(u)switchUser(u);else{S.st=[{v:'login',p:{}}];render();$('#nm').value=n;enter()}}}catch(e){}
+</script>
+</body>
+</html>
