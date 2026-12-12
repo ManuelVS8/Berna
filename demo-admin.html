@@ -872,7 +872,7 @@ async function enter(){
   try{
     const u=FB.user();if(!u||u.isAnonymous)throw 0;
     const d=await FB.get('clientes',u.uid);
-    if(!d)await FB.set('clientes',u.uid,{n,tel:'',ns:0,bloq:false,ci:{adelantar:false,avisos:true,record:true,espera:true},creado:Date.now()});
+    if(!d)await FB.set('clientes',u.uid,{n,tel:'',ns:0,bloq:false,ci:{adelantar:true,avisos:true,record:true,espera:true},creado:Date.now()});
     S.entering=false;await bootClient(u.uid);toast(`¡Hola, ${esc(n.split(' ')[0])}!`);
   }catch(e){S.entering=false;console.error(e);toast(errMsg(e));if(btn)btn.disabled=false}
 }
@@ -1024,7 +1024,7 @@ async function manual(f,m){
   if(!fits(f,m,s.m,[],true)){toast('No cabe: choca con otra cita o con el descanso');return}
   let un;
   if(!u){const n=norm($('#mn').value);if(!n){toast('Escribe el nombre');return}u='m'+FB.id('clientes');un=n;
-    b.set('clientes',u,{n,tel:$('#mt').value.replace(/\D/g,''),ns:0,bloq:false,ci:{adelantar:false,avisos:true,record:true,espera:true},creado:now,man:true})}
+    b.set('clientes',u,{n,tel:$('#mt').value.replace(/\D/g,''),ns:0,bloq:false,ci:{adelantar:true,avisos:true,record:true,espera:true},creado:now,man:true})}
   else un=U(u).n;
   const id=FB.id('citas');
   b.set('citas',id,{u,un,sv,f,m,d:s.m,p:s.p,e:'activa',conf:true,nota:'',creado:now,man:true});
