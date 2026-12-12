@@ -18,7 +18,8 @@ def head(man,touch,title,icon,t,og=''):
 <meta name="apple-mobile-web-app-title" content="{title}">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 {og}<link rel="icon" href="img/{icon}">
-<title>{t}</title>'''
+<title>{t}</title>
+<meta name="build" content="__B__">'''
 V={'index.html':dict(HEAD=head('manifest.json','apple-touch-icon.png','Berna','icon-192.png','Berna Díaz Peluquería',OG),SPLASH='Reserva tu cita',APP='',MODE='client'),
    'admin.html':dict(HEAD=head('manifest-admin.json','admin-apple-touch-icon.png','Panel Berna','admin-192.png','Berna Díaz · Panel'),SPLASH='Panel del peluquero',APP="window.APP_NAME='admin';",MODE='admin')}
 import re
@@ -34,5 +35,7 @@ for f,v in V.items():
     if v.get('DEMO'):
         s=re.sub(r'<script type="module">[\s\S]*?</script>','<script>'+DEMO_FB.replace('\\','\\\\')+'</script>',s,count=1)
         s=s.replace('<div id="splash">',BAR%(('on','') if v['MODE']=='client' else ('','on'))+'<div id="splash">',1)
+    import hashlib
+    s=s.replace('__B__',hashlib.sha1(s.encode()).hexdigest()[:10])
     (R/f).write_text(s)
 print('ok')

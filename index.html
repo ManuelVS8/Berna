@@ -18,6 +18,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="img/icon-192.png">
 <title>Berna Díaz Peluquería</title>
+<meta name="build" content="828d2439fb">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jost:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -563,6 +564,20 @@ function spButtons(){
 }
 if(SP){if(ES_APP()||window.DEMO){const b=document.getElementById('spb');if(b)b.remove();setTimeout(spClose,window.DEMO?1500:1300)}else spButtons()}
 if(!window.DEMO&&'serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+/* Actualización automática: si se publica una versión nueva, la app se recarga sola (cuando no estás escribiendo ni en medio de una reserva) */
+(function(){
+  if(window.DEMO||!/^https?:$/.test(location.protocol))return;
+  const bm=()=>{const e=document.querySelector('meta[name=build]');return e?e.content:''},mine=bm();let pend=false;
+  let pg=location.pathname;if(pg.endsWith('/'))pg+='index.html';
+  const idle=()=>{const a=document.activeElement,o=document.getElementById('ov');
+    return !(a&&/INPUT|TEXTAREA|SELECT/.test(a.tagName))&&!(o&&o.classList.contains('on'))&&['home','agenda','clientes','resumen','mensajes','ajustes','citas','huecos','perfil','login','name'].includes(cur().v)};
+  const apply=()=>{if(pend&&idle())location.reload()};
+  async function chk(){try{const t=await (await fetch(pg+'?chk='+Date.now(),{cache:'no-store'})).text(),x=t.match(/<meta name="build" content="([^"]+)"/);if(x&&mine&&x[1]!==mine)pend=true}catch(e){}apply()}
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)chk()});
+  setInterval(()=>{if(document.hidden)return;pend?apply():chk()},300000);
+  setInterval(apply,45000);
+  addEventListener('load',()=>setTimeout(chk,6000));
+})();
 function vPerfil(){
   const u=U(S.me);
   return instalarCard()+`<div class="card row">${av(S.me,56)}<div class="grow"><b style="font-size:calc(17px*var(--fs))">${esc(u.n)}</b><div class="xs mut">✓ Cuenta de Google</div></div></div>
@@ -735,6 +750,7 @@ function vAjustes(){
   ${it('aj_res','rules','Normas de reserva',`Hasta ${S.cfg.dias} días · ${+S.cfg.ant?toMin(S.cfg.ant)+' de antelación':'sin antelación mínima'}`)}
   ${it('gal','img','Galería',`${(S.gal||[]).length} fotos`)}
   ${it('aj_qr','qr','Cartel y enlace','QR para imprimir y compartir')}
+  <div class="lr" style="cursor:pointer" onclick="window.open('guia-berna.pdf','_blank')"><div class="ib" style="box-shadow:none;background:var(--acc2);color:var(--acc)">${ic('rules',20)}</div><div class="grow"><b class="sm">Guía de uso</b><div class="xs mut">PDF</div></div><span class="mut">›</span></div>
   </div>
   <button class="btn full" style="background:none;color:var(--bad);margin-top:8px" onclick="adminSalir()">Cerrar sesión</button>`;
 }
