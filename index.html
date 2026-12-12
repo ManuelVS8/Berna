@@ -179,8 +179,8 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:5px;backgroun
 .hero .t{letter-spacing:-.01em}
 .login{padding:0!important;justify-content:flex-start!important;background:var(--bg)!important}
 .wrap:has(.login){max-width:none;padding-bottom:0}
-.lpane{padding:30px 24px 6px}.lpane img{display:block;width:100%;max-width:330px;height:auto}
-.lform{padding:18px 24px 40px;max-width:520px;width:100%}
+.lpane{padding:28px 24px 30px;background:#01255e;position:relative}.lpane:after{content:"";position:absolute;left:0;right:0;bottom:0;height:9px;background:var(--pole)}.lpane img{display:block;width:100%;max-width:170px;height:auto;margin:0 auto}
+.lform{padding:26px 24px 40px;max-width:520px;width:100%}
 .login h1{font-size:calc(34px*var(--fs))}
 .login .in:focus{border-color:var(--acc)}
 .top h2{font-weight:700}
@@ -188,8 +188,8 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:5px;backgroun
   body::before{display:none}
   .login{flex-direction:row!important;min-height:100vh}
   .lpane{flex:1.15;background:var(--acc);display:flex;align-items:center;justify-content:center;padding:60px;position:relative}
-  .lpane img{max-width:520px}
-  .lpane:after{content:"";position:absolute;top:0;bottom:0;right:0;width:14px;background:var(--pole)}
+  .lpane img{max-width:430px}
+  .lpane:after{top:0;left:auto;bottom:0;right:0;width:14px;height:auto}
   .lform{flex:1;display:flex;flex-direction:column;justify-content:center;padding:60px;margin:0 auto}
   .lform .gbtn,.lform .btn{max-width:420px}.lform .in{max-width:420px}
   .lform div[style*="position:relative"]{max-width:420px}
@@ -198,7 +198,7 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:5px;backgroun
   main{max-width:900px;margin:0 auto;padding:6px 32px 24px}
   .nav{top:0;bottom:0;left:0;right:auto;width:256px;padding:0;background:var(--acc);display:flex;flex-direction:column}
   .nav:empty{display:none}
-  .nav:before{content:"";display:block;height:96px;margin:22px 18px 14px;background:url(img/logo.png) center/contain no-repeat}
+  .nav:before{content:"";display:block;height:120px;margin:22px 18px 14px;background:url(img/logo.png) center/contain no-repeat}
   .nav:after{content:"";position:absolute;top:0;bottom:0;right:0;width:10px;background:var(--pole)}
   .nav>div{flex-direction:column;align-items:stretch;max-width:none;margin:0;background:none;box-shadow:none;border-radius:0;padding:8px 20px 8px 14px;gap:4px;backdrop-filter:none}
   .nav button{flex:none;flex-direction:row;justify-content:flex-start;gap:12px;padding:11px 14px;border-radius:12px;color:#c5d1e8;font-size:calc(15px*var(--fs));text-align:left}
@@ -220,7 +220,7 @@ body::before{content:"";position:fixed;top:0;left:0;right:0;height:5px;backgroun
 #splash{position:fixed;inset:0;z-index:100;background:#01255e;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:34px;padding:24px;transition:opacity .4s ease}
 #splash.out{opacity:0;pointer-events:none}
 #splash:after{content:"";position:absolute;left:0;right:0;bottom:0;height:10px;background:var(--pole)}
-#splash img{width:min(80vw,440px);height:auto;display:block}
+#splash img{width:min(62vw,320px);height:auto;display:block}
 #splash .sp-sub{margin:-18px 0 0;color:#c5d1e8;font-size:15px;letter-spacing:.02em}
 #spb{display:flex;flex-direction:column;align-items:center;gap:12px;min-height:110px;width:min(80vw,320px);animation:spin .5s ease both}
 @keyframes spin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
@@ -441,7 +441,8 @@ function normas(){const a=+S.cfg.anul||0,x=[];if(a)x.push(`Puedes anular hasta $
 function vOk(p){const c=cita(p.id);if(!c)return `<div class="empty">Reservando…</div>`;const s=svc(c.sv);
   return `<div class="okmark">${ic('check',44)}</div><h1 style="text-align:center;margin:0">¡Reservado!</h1><p class="mut" style="text-align:center">${fmtC(c.f)} · <b style="color:var(--ink)">${toH(c.m)}</b></p>
   <div class="card row"><span style="font-size:calc(24px*var(--fs))">${s.e}</span><div class="grow"><b>${esc(s.n)}</b><div class="xs mut">${s.m} min · ${s.p} €</div></div></div>
-  <button class="btn full" onclick="calSheet('${c.id}')">${ic('cal',18)} Añadir al calendario</button>
+  <button class="btn acc full" onclick="calGoogle('${c.id}')">${ic('cal',18)} Añadir a Google Calendar</button>
+  <button class="btn gh full" style="margin-top:8px" onclick="ics('${c.id}')">iPhone, Outlook y otros</button>
   <button class="btn gh full" style="margin-top:8px" onclick="tab('home')">Inicio</button>`;
 }
 /* ----- ritmo de visitas ----- */
@@ -490,11 +491,9 @@ function vCita(p){
   <div class="card" style="margin-top:12px">${c.conf?`<div style="margin-bottom:10px"><span class="badge ok">${ic('check',14)} Confirmada</span></div>`:''}
     <button class="btn gh full" onclick="calSheet('${c.id}')">${ic('cal',18)} Añadir al calendario</button>
     ${late?'':`<button class="btn gh full" style="margin-top:8px" onclick="mover('${c.id}')">Cambiar de hora</button>`}</div>
-  <div class="sec-t">Si queda libre antes</div>${advPick()}
   ${late?`<div class="card sm" style="margin-top:12px">Para anular a menos de ${+S.cfg.anul} h, llama al <a href="tel:+34${S.cfg.tel}">${telF()}</a>.</div>`:`<button class="btn full" style="background:none;color:var(--bad);margin-top:8px" onclick="anular('${c.id}')">Anular la cita</button>`}`;
 }
 /* Cuando una hora queda libre: avisa a quien tiene una cita POSTERIOR (si lo ha activado) y a la lista de espera de ese día */
-function advPick(){const m=modeOf(S.me);return `<label class="card row" style="cursor:pointer;margin:0"><div class="grow"><b class="sm">🔔 Avisarme si queda libre antes</b></div><span class="sw"><input type="checkbox" ${m==='avisar'?'checked':''} onchange="setAdv(this.checked?'avisar':'off')"><span></span></span></label>`}
 function anular(id){const c=cita(id);
   if(tarde(c)){toast(`Para anular a menos de ${+S.cfg.anul} h, llama a la peluquería`);return}
   sheet(`<h3>¿Anular la cita?</h3><p class="sm">${esc(svc(c.sv).n)} · ${fmtL(c.f)} a las ${toH(c.m)}</p>
@@ -519,7 +518,7 @@ function ics(id){
 /* ----- adelantar cita ----- */
 function vHuecos(){
   const list=advHuecos(S.me),mine=S.citas.filter(c=>c.u===S.me&&fut(c));
-  let h=`<p class="sm mut" style="margin-top:0">Si alguien anula una hora anterior a tu cita, puedes quedártela.</p>${advPick()}<div class="sec-t">Horas libres antes que tu cita</div>`;
+  let h=`<p class="sm mut" style="margin-top:0">Si alguien anula una hora anterior a tu cita, puedes quedártela.</p><div class="sec-t">Horas libres antes que tu cita</div>`;
   if(!mine.length)return h+`<div class="card sm mut">No tienes citas pendientes.</div>`;
   return h+(list.length?list.map(hu=>`<div class="card tap row" onclick="go('hueco',{id:'${hu.id}'})"><div class="col" style="align-items:center;width:52px;flex:none"><small class="mut xs" style="text-transform:uppercase">${dObj(hu.f).toLocaleDateString('es-ES',{month:'short'}).replace('.','')}</small><b class="serif" style="font-size:calc(26px*var(--fs));line-height:1">${dObj(hu.f).getDate()}</b></div><div class="grow"><b>${toH(hu.m)} · ${rel(hu.f)}</b></div><button class="btn acc s">Adelantar</button></div>`).join('')
    :`<div class="card sm mut">Ahora mismo no hay ninguna.</div>`);
@@ -566,21 +565,11 @@ if(SP){if(ES_APP()||window.DEMO){const b=document.getElementById('spb');if(b)b.r
 if(!window.DEMO&&'serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 function vPerfil(){
   const u=U(S.me);
-  const tg=(k,t)=>`<label class="tg"><div class="grow"><b class="sm">${t}</b></div><span class="sw"><input type="checkbox" ${(u.ci||{})[k]!==false?'checked':''} onchange="setCi('${k}',this.checked)"><span></span></span></label>`;
   return instalarCard()+`<div class="card row">${av(S.me,56)}<div class="grow"><b style="font-size:calc(17px*var(--fs))">${esc(u.n)}</b><div class="xs mut">✓ Cuenta de Google</div></div></div>
   <div class="card"><div class="part" style="margin-top:0">TELÉFONO</div><div class="row"><input class="in grow" id="tl" inputmode="tel" maxlength="15" placeholder="600 000 000" value="${esc(u.tel)}"><button class="btn s" onclick="savePhone()">Guardar</button></div></div>
-  <div class="sec-t">Avisos</div><div class="card" style="padding:4px 16px">
-  ${tg('record','Recordatorio de mis citas')}
-  ${tg('espera','Lista de espera')}
-  ${tg('avisos','Novedades de la peluquería')}</div>
-  ${advPick()}
   <div class="card row" style="margin-top:12px"><div class="grow"><b class="sm">Tamaño de letra</b></div><button class="btn soft s" onclick="fsSheet()"><b>Aa</b></button></div>
   ${normas()||+S.cfg.max?`<div class="sec-t">Normas</div><div class="card sm">${normas()} Máximo ${S.cfg.max} citas pendientes.</div>`:''}
   <button class="btn full" style="background:none;color:var(--bad)" onclick="salir()">Salir</button>`;
-}
-function realPush(){
-  if(!('Notification' in window)){toast('Este navegador no admite notificaciones');return}
-  Notification.requestPermission().then(p=>{if(p==='granted'){try{new Notification(S.cfg.name,{body:'Así te llegarían los avisos de tus citas ✂️'})}catch(e){toast('En móvil, las notificaciones reales necesitan la app instalada y un service worker')}}else toast('Has bloqueado las notificaciones para esta página')}).catch(()=>toast('No se pudo pedir permiso aquí (prueba con la app publicada)'));
 }
 
 /* ================= ADMIN ================= */
@@ -700,7 +689,21 @@ function vCli(p){
   <div class="gap"><button class="btn gh grow" onclick="wa('${u}','Hola ${esc(first(u))}, ')">${ic('wa',18)} WhatsApp</button><button class="btn gh grow" onclick="location.href='tel:${x.tel}'">${ic('phone',18)} Llamar</button></div>
   <div class="sec-t">Notas privadas (solo las ves tú)</div><textarea id="nt" placeholder="Ej.: alergias, tipo de corte, preferencias…">${esc(S.notas[u]||'')}</textarea><button class="btn gh s" style="margin-top:6px" onclick="saveNota('${u}')">Guardar notas</button>
   ${x.bloq||x.ns?`<div class="card" style="margin-top:14px;background:${x.bloq?'var(--bad2)':'var(--warn2)'}"><b>${x.bloq?'Bloqueado para reservar online':'Tiene ausencias'}</b><div class="gap">${x.bloq?`<button class="btn s" onclick="setCli('${u}',{bloq:false,ns:0},'Cliente desbloqueado')">Desbloquear</button>`:`<button class="btn gh s" onclick="setCli('${u}',{ns:0},'Ausencias borradas')">Perdonar ausencias</button>`}</div></div>`:`<button class="btn gh s" style="margin-top:14px;color:var(--bad)" onclick="setCli('${u}',{bloq:true},'Cliente bloqueado')">Bloquear reservas online</button>`}
-  <div class="sec-t">Historial (últimos 4 meses)</div><div class="card" style="padding:4px 16px">${hist.map(c=>`<div class="lr"><div class="grow"><b class="sm">${esc(svc(c.sv).n)}</b><div class="xs mut">${lbl(c)}</div></div>${st[c.e]}</div>`).join('')||'<div class="empty">Sin citas</div>'}</div>`;
+  <div class="sec-t">Historial (últimos 4 meses)</div><div class="card" style="padding:4px 16px">${hist.map(c=>`<div class="lr"><div class="grow"><b class="sm">${esc(svc(c.sv).n)}</b><div class="xs mut">${lbl(c)}</div></div>${st[c.e]}</div>`).join('')||'<div class="empty">Sin citas</div>'}</div>
+  <button class="btn full" style="background:none;color:var(--bad);margin-top:14px" onclick="delCli('${u}')">Eliminar cliente</button>`;
+}
+function delCli(u){sheet(`<h3>¿Eliminar a ${esc(U(u).n)}?</h3><p class="sm mut">Se borran su ficha, citas y notas. No se puede deshacer.</p><div class="gap"><button class="btn gh grow" onclick="closeSheet()">Volver</button><button class="btn bad grow" onclick="doDelCli('${u}')">Eliminar</button></div>`)}
+async function doDelCli(u){
+  closeSheet();
+  try{
+    const [ci,es,re]=await Promise.all([FB.getAll({c:'citas',w:[['u','==',u]]}),FB.getAll({c:'espera',w:[['u','==',u]]}),FB.getAll({c:'resenas',w:[['u','==',u]]})]);
+    const oc=(await Promise.all(ci.map(c=>FB.getAll({c:'ocupadas',w:[['cid','==',c.id]]})))).flat();
+    const ops=[['citas',ci],['ocupadas',oc],['espera',es],['resenas',re]].flatMap(([c,a])=>a.map(x=>[c,x.id]));
+    ops.push(['notas',u],['clientes',u]);
+    const dl=ops.map(o=>Array.isArray(o[0])?o:o);
+    for(let i=0;i<dl.length;i+=400){const b=FB.batch();dl.slice(i,i+400).forEach(([c,id])=>b.del(c,id));await b.commit()}
+    S.st=[{v:'agenda',p:{}},{v:'clientes',p:{}}];toast('Cliente eliminado');render();
+  }catch(e){console.error(e);toast(errMsg(e))}
 }
 function vResumen(){
   const w=D.filter(f=>dd(f)<7);
@@ -785,7 +788,7 @@ function NL(){
   }
   const ci=U(S.me).ci||{};const on=k=>ci[k]!==false;
   S.citas.filter(isRem).forEach(c=>on('record')&&out.push({id:'rem:'+c.id,t:`🔔 ${cap(rel(c.f))} a las ${toH(c.m)}: ${svc(c.sv).n}. ¿Vienes?`,go:{v:'cita',p:{id:c.id}}}));
-  if(ci.adelantar)advHuecos(S.me).forEach(hu=>out.push({id:'hu:'+hu.id+':'+hu.ts,t:`⏰ Libre el ${lbl(hu)}. ¿Adelantas tu cita?`,go:{v:'hueco',p:{id:hu.id}}}));
+  if(ci.adelantar!==false)advHuecos(S.me).forEach(hu=>out.push({id:'hu:'+hu.id+':'+hu.ts,t:`⏰ Libre el ${lbl(hu)}. ¿Adelantas tu cita?`,go:{v:'hueco',p:{id:hu.id}}}));
   if(on('espera'))S.espera.forEach(w=>{const hu=S.huecos.find(h=>h.f===w.f&&h.by!==S.me&&hFree(h)&&fits(w.f,h.m,(svc(w.sv)||{m:30}).m));if(hu)out.push({id:'es:'+w.id+':'+hu.id+':'+hu.ts,t:`Hueco libre el ${fmt(w.f)}`,go:{v:'book2',p:{f:w.f,sv:w.sv}}})});
   if(on('avisos')){
     S.citas.filter(c=>c.e==='completada'&&!c.rated&&dd(c.f)>=-14).forEach(c=>out.push({id:'val:'+c.id,t:`⭐ ¿Qué tal tu ${svc(c.sv).n.toLowerCase()}?`,go:{v:'citas',ct:'hist'}}));
@@ -985,7 +988,7 @@ async function liberarCita(c,extra,evt){
 const hFree=hu=>!(hu.f===TODAY&&hu.m<=nowMin())&&dd(hu.f)>=0&&!busy(hu.f).has(hu.m);
 const advOpts=(u,hu)=>S.citas.filter(x=>x.u===u&&fut(x)&&key(x)>key(hu)&&fits(hu.f,hu.m,dur(x),[x.id])).sort(cmp);
 function advHuecos(u){if(isA()||!u)return[];return S.huecos.filter(hu=>hu.by!==u&&Date.now()-hu.ts<7*864e5&&hFree(hu)&&advOpts(u,hu).length).sort(cmp)}
-const modeOf=u=>(U(u).ci||{}).adelantar?'avisar':'off';
+const modeOf=u=>(U(u).ci||{}).adelantar===false?'off':'avisar';
 async function setAdv(m){closeSheet();const v=m==='avisar'||m===true;await run(()=>FB.upd('clientes',S.me,{ci:{...U(S.me).ci,adelantar:v}}),v?'🔔 Activado':'🔕 Desactivado')}
 async function setCi(k,v){await run(()=>FB.upd('clientes',S.me,{ci:{...U(S.me).ci,[k]:v}}),v?'🔔 Activado':'🔕 Silenciado')}
 async function savePhone(){await run(()=>FB.upd('clientes',S.me,{tel:$('#tl').value.replace(/\D/g,'').slice(0,15)}),'Teléfono guardado')}
@@ -1126,8 +1129,8 @@ async function drawQr(){const b=$('#qrbox');if(!b)return;try{b.innerHTML=await q
 async function cartel(){
   let q;try{q=await qrSvg(appUrl(),8)}catch(e){toast('Sin conexión');return}
   const w=open('','_blank');if(!w){toast('Permite las ventanas emergentes para imprimir');return}
-  const logo=new URL('img/logo.png',location.href).href,u=appUrl().replace(/^https?:\/\//,'').replace(/\/$/,'');
-  w.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Cartel ${esc(S.cfg.name)}</title><link href="https://fonts.googleapis.com/css2?family=Jost:wght@500;700&display=swap" rel="stylesheet"><style>@page{size:A4;margin:0}*{box-sizing:border-box}body{margin:0;font-family:Jost,sans-serif;color:#01255e}.p{width:210mm;height:297mm;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:22mm 18mm 0;position:relative;overflow:hidden}.logo{width:150mm}h1{font-size:44pt;margin:6mm 0 0;font-weight:700;text-align:center}.q{width:105mm;height:105mm;padding:4mm;border:3px solid #01255e;border-radius:6mm}.q svg{width:100%;height:100%}.u{font-size:22pt;font-weight:700;margin:4mm 0 0}.s{font-size:15pt;color:#445;margin:2mm 0 0}.pole{position:absolute;left:0;right:0;bottom:0;height:14mm;background:repeating-linear-gradient(-45deg,#01255e 0 9mm,#fff 9mm 18mm,#c8202f 18mm 27mm,#fff 27mm 36mm)}.c{display:flex;flex-direction:column;align-items:center}@media screen{body{background:#ccc}.p{background:#fff;margin:10px auto;box-shadow:0 4px 20px rgba(0,0,0,.2)}}</style></head><body><div class="p"><div class="c"><img class="logo" src="${logo}" alt=""><h1>Reserva tu cita</h1></div><div class="c"><div class="q">${q}</div><div class="u">${esc(u)}</div><div class="s">Escanea con la cámara del móvil</div></div><div style="height:30mm"></div><div class="pole"></div></div><script>window.onload=()=>setTimeout(()=>print(),400)<\/script></body></html>`);
+  const logo=new URL('img/logo-navy.png',location.href).href,u=appUrl().replace(/^https?:\/\//,'').replace(/\/$/,'');
+  w.document.write(`<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Cartel ${esc(S.cfg.name)}</title><link href="https://fonts.googleapis.com/css2?family=Jost:wght@500;700&display=swap" rel="stylesheet"><style>@page{size:A4;margin:0}*{box-sizing:border-box}body{margin:0;font-family:Jost,sans-serif;color:#01255e}.p{width:210mm;height:297mm;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:22mm 18mm 0;position:relative;overflow:hidden}.logo{width:78mm}h1{font-size:40pt;margin:4mm 0 0;font-weight:700;text-align:center}.q{width:105mm;height:105mm;padding:4mm;border:3px solid #01255e;border-radius:6mm}.q svg{width:100%;height:100%}.u{font-size:22pt;font-weight:700;margin:4mm 0 0}.s{font-size:15pt;color:#445;margin:2mm 0 0}.pole{position:absolute;left:0;right:0;bottom:0;height:14mm;background:repeating-linear-gradient(-45deg,#01255e 0 9mm,#fff 9mm 18mm,#c8202f 18mm 27mm,#fff 27mm 36mm)}.c{display:flex;flex-direction:column;align-items:center}@media screen{body{background:#ccc}.p{background:#fff;margin:10px auto;box-shadow:0 4px 20px rgba(0,0,0,.2)}}</style></head><body><div class="p"><div class="c"><img class="logo" src="${logo}" alt=""><h1>Reserva tu cita</h1></div><div class="c"><div class="q">${q}</div><div class="u">${esc(u)}</div><div class="s">Escanea con la cámara del móvil</div></div><div style="height:30mm"></div><div class="pole"></div></div><script>window.onload=()=>setTimeout(()=>print(),400)<\/script></body></html>`);
   w.document.close();
 }
 async function compartir(){const u=appUrl(),t=`Reserva tu cita en ${S.cfg.name}`;
