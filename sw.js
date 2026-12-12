@@ -1,7 +1,7 @@
 /* Service worker de Berna Díaz: permite instalar la app y abrirla aunque falle la red.
    Las páginas se piden siempre primero a internet (así ves los cambios al momento);
    la copia guardada solo se usa si no hay conexión. Los datos de las citas van por Firebase, no por aquí. */
-const CACHE='berna-app-3';
+const CACHE='berna-app-4';
 const PRE=['./index.html','./admin.html','./img/logo.png','./img/icon-192.png','./img/admin-192.png'];
 const HOSTS=['www.gstatic.com','fonts.googleapis.com','fonts.gstatic.com'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(PRE)).then(()=>self.skipWaiting()))});
