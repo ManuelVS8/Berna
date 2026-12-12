@@ -566,10 +566,9 @@ function spButtons(){
 if(SP){if(ES_APP()||window.DEMO){const b=document.getElementById('spb');if(b)b.remove();setTimeout(spClose,window.DEMO?1500:1300)}else spButtons()}
 if(!window.DEMO&&'serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 function vPerfil(){
-  const u=U(S.me),an=FB.user()&&FB.user().isAnonymous;
+  const u=U(S.me);
   const tg=(k,t)=>`<label class="tg"><div class="grow"><b class="sm">${t}</b></div><span class="sw"><input type="checkbox" ${(u.ci||{})[k]!==false?'checked':''} onchange="setCi('${k}',this.checked)"><span></span></span></label>`;
-  return instalarCard()+`<div class="card row">${av(S.me,56)}<div class="grow"><b style="font-size:calc(17px*var(--fs))">${esc(u.n)}</b><div class="xs mut">${an?'Cuenta en este móvil':'✓ Guardada con Google'}</div></div></div>
-  ${an?`<div class="card info"><b class="sm">Guarda tu cuenta</b><div class="xs mut" style="margin:2px 0 10px">Para no perder tus citas si cambias de móvil.</div><button class="btn full" onclick="linkGoogle()">${G} Guardar con Google</button></div>`:''}
+  return instalarCard()+`<div class="card row">${av(S.me,56)}<div class="grow"><b style="font-size:calc(17px*var(--fs))">${esc(u.n)}</b><div class="xs mut">✓ Cuenta de Google</div></div></div>
   <div class="card"><div class="part" style="margin-top:0">TELÉFONO</div><div class="row"><input class="in grow" id="tl" inputmode="tel" maxlength="15" placeholder="600 000 000" value="${esc(u.tel)}"><button class="btn s" onclick="savePhone()">Guardar</button></div></div>
   <div class="sec-t">Avisos</div><div class="card" style="padding:4px 16px">
   ${tg('record','Recordatorio de mis citas')}
@@ -819,8 +818,8 @@ function vSetup(){return `<div class="login"><div class="logo" style="background
 function render(){
   if(S.ready)autoClose();
   const c=cur(),v=c.v;
-  const solo={load:vLoad,login:vLogin,err:vErr,setup:vSetup};
-  if(solo[v]){$('#wrap').innerHTML=solo[v](c.p);$('#nav').innerHTML='';if(v==='login'&&!S._pre){S._pre=1;try{const n=localStorage.getItem('berna_nombre');if(n&&$('#nm'))$('#nm').value=n}catch(e){}}return}
+  const solo={load:vLoad,login:vLogin,name:vName,err:vErr,setup:vSetup};
+  if(solo[v]){$('#wrap').innerHTML=solo[v](c.p);$('#nav').innerHTML='';return}
   const nl=NL(),un=nl.filter(n=>!isRead(n.id)).length;
   document.title=(un?`(${un}) `:'')+(isA()?'Berna Díaz · Panel':S.cfg.name);
   const top=`<div class="top">${S.st.length>1?`<button class="ib" onclick="back()" aria-label="Atrás">${ic('back')}</button>`:''}<h2>${v==='home'?esc(S.cfg.name):TITLES[v]}</h2><button class="ib" onclick="fsSheet()" aria-label="Tamaño de letra" style="font-weight:800"><span style="font-size:15px">A</span><span style="font-size:10px">A</span></button><button class="ib" onclick="bell()" aria-label="Avisos">${ic('bell')}${un?`<span class="dot">${un}</span>`:''}</button></div>`;
@@ -855,39 +854,40 @@ function vLogin(){
   return `<div class="login">${fsBtn('position:absolute;top:16px;right:16px')}<aside class="lpane"><img src="img/logo.png" alt="Berna Díaz Peluquería"></aside><section class="lform">
   <h1>Reserva tu cita</h1>
   <p>Sin llamadas, en segundos.</p>
-  <input id="nm" class="in" maxlength="30" autocomplete="name" placeholder="Tu nombre y apellido" style="margin:8px 0 12px;font-size:calc(17px*var(--fs));padding:15px" onkeydown="if(event.key==='Enter')enter()">
-  <button class="gbtn" id="ent" onclick="enter()">Entrar ${ic('back',18).replace('M15 5l-7 7 7 7','M9 5l7 7-7 7')}</button>
-  <button class="btn gh full" style="margin-top:10px" onclick="loginGoogle()">${G} Entrar con Google</button></section></div>`;
+  <button class="gbtn" id="gbtn" style="margin-top:14px;display:flex;align-items:center;justify-content:center;gap:10px" onclick="loginGoogle()">${G} Entrar con Google</button></section></div>`;
+}
+function vName(){
+  const u=FB.user(),g=((u&&u.displayName)||'').trim();
+  return `<div class="login">${fsBtn('position:absolute;top:16px;right:16px')}<aside class="lpane"><img src="img/logo.png" alt="Berna Díaz Peluquería"></aside><section class="lform">
+  <h1>¿Cómo te llamas?</h1><p>Nombre y apellido</p>
+  <input id="nm" class="in" maxlength="30" autocomplete="name" value="${esc(g)}" placeholder="Tu nombre y apellido" style="margin:8px 0 12px;font-size:calc(17px*var(--fs));padding:15px" onkeydown="if(event.key==='Enter')enter()">
+  <button class="gbtn" id="ent" onclick="enter()">Continuar</button>
+  <button class="btn gh full" style="margin-top:10px" onclick="FB.out()">Cancelar</button></section></div>`;
 }
 const norm=t=>t.trim().replace(/\s+/g,' ').toLowerCase().replace(/(^|\s)\S/g,c=>c.toUpperCase());
 const errMsg=e=>{const c=e&&e.code;return c==='permission-denied'?'No se pudo guardar: la hora acaba de ocuparse o no tienes permiso.':c==='unavailable'||c==='auth/network-request-failed'?'Sin conexión. Inténtalo de nuevo.':'No se pudo completar. Inténtalo de nuevo.'};
 async function run(fn,ok){try{await fn();if(ok)toast(ok);return true}catch(e){console.error(e);toast(errMsg(e));return false}}
 async function enter(){
   const n=norm($('#nm').value);
-  if(n.length<2){toast('Escribe tu nombre para entrar');$('#nm').focus();return}
+  if(n.length<2){toast('Escribe tu nombre');$('#nm').focus();return}
   if(!navigator.onLine){toast('Sin conexión a internet');return}
   const btn=$('#ent');if(btn)btn.disabled=true;S.entering=true;
   try{
-    let u=FB.user();if(!u)u=await FB.anon();
+    const u=FB.user();if(!u||u.isAnonymous)throw 0;
     const d=await FB.get('clientes',u.uid);
     if(!d)await FB.set('clientes',u.uid,{n,tel:'',ns:0,bloq:false,ci:{adelantar:false,avisos:true,record:true,espera:true},creado:Date.now()});
-    try{localStorage.setItem('berna_nombre',n)}catch(e){}
     S.entering=false;await bootClient(u.uid);toast(`¡Hola, ${esc(n.split(' ')[0])}!`);
   }catch(e){S.entering=false;console.error(e);toast(errMsg(e));if(btn)btn.disabled=false}
 }
 async function loginGoogle(){
-  S.entering=true;
-  try{const u=await FB.google(),d=await FB.get('clientes',u.uid);S.entering=false;
-    if(d){await bootClient(u.uid);toast('¡Hola otra vez!')}else toast('Con este Google aún no tienes cuenta. Escribe tu nombre y pulsa Entrar.')}
-  catch(e){S.entering=false;if(!/popup-closed|cancelled/.test(e&&e.code||''))toast('No se pudo entrar con Google')}
+  if(!navigator.onLine){toast('Sin conexión a internet');return}
+  const b=$('#gbtn');if(b)b.disabled=true;
+  try{await FB.google()}
+  catch(e){if(b)b.disabled=false;if(!/popup-closed|cancelled/.test(e&&e.code||''))toast('No se pudo entrar con Google')}
 }
-async function linkGoogle(){
-  try{const u=await FB.link();if(u.uid!==S.me)await bootClient(u.uid);else{toast('✓ Cuenta guardada con Google');render()}}
-  catch(e){if(!/popup-closed|cancelled/.test(e&&e.code||''))toast('No se pudo guardar la cuenta con Google')}
-}
-function salir(){const an=FB.user()&&FB.user().isAnonymous;
-  sheet(`<h3>¿Salir?</h3>${an?'<p class="sm">Si sales sin guardar la cuenta con Google, perderás tus citas.</p>':''}<div class="gap"><button class="btn gh grow" onclick="closeSheet()">Volver</button><button class="btn bad grow" onclick="doSalir()">Salir</button></div>`)}
-async function doSalir(){closeSheet();try{localStorage.removeItem('berna_nombre')}catch(e){}stopAll();await FB.out()}
+function salir(){
+  sheet(`<h3>¿Salir?</h3><div class="gap"><button class="btn gh grow" onclick="closeSheet()">Volver</button><button class="btn bad grow" onclick="doSalir()">Salir</button></div>`)}
+async function doSalir(){closeSheet();stopAll();await FB.out()}
 async function adminPass(){
   let u=($('#au').value||'').trim().toLowerCase(),p=$('#ap').value||'';
   if(!u||!p){toast('Escribe usuario y contraseña');return}
@@ -902,6 +902,7 @@ async function adminSalir(){stopAll();await FB.out()}
 let UNS=[],need={};
 function stopAll(){UNS.forEach(f=>{try{f()}catch(e){}});UNS=[];S.ready=false}
 function toLogin(){S.me=null;S.ready=false;S.users={};S.citas=[];S.st=[{v:'login',p:{}}];render()}
+function toName(){S.me=null;S.ready=false;S.st=[{v:'name',p:{}}];render();setTimeout(()=>{const i=$('#nm');if(i)i.focus()},50)}
 function lerr(e){console.error(e);S.ready=false;S.st=[{v:'err',p:{m:e&&e.code==='permission-denied'?'permiso':'red'}}];render()}
 function got(k){need[k]=true;if(!S.ready&&Object.values(need).every(Boolean)){S.ready=true;S.st=[{v:isA()?'agenda':'home',p:{}}];render()}else if(S.ready)liveRender()}
 function waitFor(ks){need={};ks.forEach(k=>need[k]=false)}
@@ -912,7 +913,7 @@ async function bootClient(uid){
   S.me=uid;common();RD=rdLoad();
   waitFor(['cfg','me','citas','occ','hue','esp','res']);
   UNS.push(FB.subDoc('config','main',d=>{if(d){S.noCfg=false;cfgIn(d)}else S.noCfg=true;got('cfg')},lerr));
-  UNS.push(FB.subDoc('clientes',uid,d=>{if(!d){if(!S.entering)toLogin();return}S.users[uid]=d;got('me')},lerr));
+  UNS.push(FB.subDoc('clientes',uid,d=>{if(!d){if(!S.entering)toName();return}S.users[uid]=d;got('me')},lerr));
   UNS.push(FB.sub({c:'citas',w:[['u','==',uid]]},a=>{S.citas=a;got('citas')},lerr));
   UNS.push(FB.sub({c:'ocupadas',w:[['f','>=',TODAY]]},a=>{occIn(a);got('occ')},lerr));
   UNS.push(FB.sub({c:'huecos',w:[['f','>=',TODAY]]},a=>{S.huecos=a;got('hue')},lerr));
@@ -941,7 +942,8 @@ function start(){
     if(isA()){
       if(!(u.uid===window.ADMIN_UID||(window.ADMIN_EMAIL&&(u.email||'').toLowerCase()===window.ADMIN_EMAIL.toLowerCase()))){await FB.out();toLogin();toast('🚫 Acceso denegado: esa cuenta no es la del peluquero');return}
       bootAdmin();return}
-    try{const d=await FB.get('clientes',u.uid);if(d)bootClient(u.uid);else toLogin()}catch(e){lerr(e)}
+    if(u.isAnonymous){await FB.out();toLogin();return}
+    try{const d=await FB.get('clientes',u.uid);if(d)bootClient(u.uid);else toName()}catch(e){lerr(e)}
   });
   document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(ymd(new Date())!==TODAY)location.reload();else if(S.ready)liveRender()});
   setInterval(()=>{if(S.ready&&!document.hidden)liveRender()},60000);
@@ -1234,7 +1236,7 @@ const cbs=[];
 window.FB={ok:true,demo:true,
   user:()=>u,onAuth:cb=>{cbs.push(cb);setTimeout(()=>cb(u),0);return()=>{}},
   anon:async()=>{u={uid:'demo'+Date.now().toString(36),isAnonymous:true};localStorage.setItem(KU,JSON.stringify(u));return u},
-  emailLogin:async()=>u,google:async()=>{throw {code:'auth/popup-closed-by-user'}},link:async()=>{throw {code:'auth/popup-closed-by-user'}},
+  emailLogin:async()=>u,google:async()=>{if(ADM)throw {code:'auth/popup-closed-by-user'};u={uid:'demoG',displayName:'Cliente Demo',isAnonymous:false};localStorage.setItem(KU,JSON.stringify(u));cbs.forEach(cb=>cb(u));return u},link:async()=>{throw {code:'auth/popup-closed-by-user'}},
   out:async()=>{if(ADM)return;u=null;localStorage.removeItem(KU);cbs.forEach(cb=>cb(null))},
   sub:(s,cb)=>{const l={fire:()=>cb(run(s))};LS.push(l);setTimeout(l.fire,0);return()=>{LS=LS.filter(x=>x!==l)}},
   subDoc:(c,i,cb)=>{const l={fire:()=>{if(c==='config'&&!col(c)[i]){try{col(c)[i]=cl((0,eval)('DEF'));save()}catch(e){}}const d=col(c)[i];cb(d?{id:i,...cl(d)}:null)}};LS.push(l);setTimeout(l.fire,0);return()=>{LS=LS.filter(x=>x!==l)}},

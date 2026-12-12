@@ -37,7 +37,7 @@ const cbs=[];
 window.FB={ok:true,demo:true,
   user:()=>u,onAuth:cb=>{cbs.push(cb);setTimeout(()=>cb(u),0);return()=>{}},
   anon:async()=>{u={uid:'demo'+Date.now().toString(36),isAnonymous:true};localStorage.setItem(KU,JSON.stringify(u));return u},
-  emailLogin:async()=>u,google:async()=>{throw {code:'auth/popup-closed-by-user'}},link:async()=>{throw {code:'auth/popup-closed-by-user'}},
+  emailLogin:async()=>u,google:async()=>{if(ADM)throw {code:'auth/popup-closed-by-user'};u={uid:'demoG',displayName:'Cliente Demo',isAnonymous:false};localStorage.setItem(KU,JSON.stringify(u));cbs.forEach(cb=>cb(u));return u},link:async()=>{throw {code:'auth/popup-closed-by-user'}},
   out:async()=>{if(ADM)return;u=null;localStorage.removeItem(KU);cbs.forEach(cb=>cb(null))},
   sub:(s,cb)=>{const l={fire:()=>cb(run(s))};LS.push(l);setTimeout(l.fire,0);return()=>{LS=LS.filter(x=>x!==l)}},
   subDoc:(c,i,cb)=>{const l={fire:()=>{if(c==='config'&&!col(c)[i]){try{col(c)[i]=cl((0,eval)('DEF'));save()}catch(e){}}const d=col(c)[i];cb(d?{id:i,...cl(d)}:null)}};LS.push(l);setTimeout(l.fire,0);return()=>{LS=LS.filter(x=>x!==l)}},
